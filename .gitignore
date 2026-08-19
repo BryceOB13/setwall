@@ -1,0 +1,28 @@
+# Data and caches
+data/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+
+# Build artifacts
+dist/
+*.egg-info/
+
+# Environment
+.env
+.venv/
+
+# Compiled Python
+*.pyc
+
+.vscode/
+
+# OS files
+.DS_Store
+
+# Local databases
+*.db
+*.sqlite
+

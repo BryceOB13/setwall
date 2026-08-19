@@ -1,0 +1,101 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "setwall"
+version = "0.1.0"
+description = "Self-hostable MCP server and REST API that selects and orders reference images for image and video generation, with a multi-tenant account layer"
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+authors = [
+    { name = "Setwall contributors" },
+]
+keywords = ["mcp", "reference-images", "moodboard", "embeddings", "generative-video", "multi-tenant", "self-hosted"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "mcp[cli]>=1.25,<2",
+    "anthropic>=0.40",
+    "playwright>=1.48",
+    "playwright-stealth>=1.0.6",
+    "httpx>=0.27",
+    "pydantic>=2.9",
+    "aiosqlite>=0.20",
+    "Pillow>=10.4",
+    "python-dotenv>=1.0",
+    "numpy>=1.26",
+    "cryptography>=43.0",
+]
+
+[project.optional-dependencies]
+# OpenTimelineIO only round-trips what timeline.py writes by hand in tests;
+# it ships no wheels for the container image's Python, so it is never a core dep.
+timeline = [
+    "opentimelineio>=0.18.1,<0.19",
+]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov",
+    "hypothesis",
+    "opentimelineio>=0.18.1,<0.19",
+]
+
+[project.scripts]
+setwall-mcp = "setwall.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/setwall"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "TCH",  # flake8-type-checking
+    "RUF",  # ruff-specific rules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["setwall"]
+
+[tool.ruff.lint.per-file-ignores]
+# models.py is the legacy Pydantic surface, and both rules here would change
+# what goes on the wire or in the database if followed:
+#   UP042 (str + Enum -> StrEnum): StrEnum's str() returns the value where the
+#     current form returns "Class.MEMBER". These members are written into rows
+#     and payloads, so the change is observable, not cosmetic.
+#   N815 (mixedCase attribute): promptText and promptImage are Runway's own
+#     field names. The model serialises straight onto their API; renaming them
+#     renames the request body.
+"src/setwall/models.py" = ["UP042", "N815"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src", "integrations/comfyui"]
