@@ -1,0 +1,121 @@
+# Hosted embedding models — the facts, as data.
+#
+# Researched and adversarially verified 2026-08-18. Every profile here has had
+# its SHARED IMAGE-TEXT SPACE claim confirmed against official documentation by
+# a second pass, because that property is pass/fail for this product: we
+# retrieve pictures using a scene description, which is meaningless unless a
+# text vector is cosine-comparable to an image vector from the same model.
+#
+# ── what the verification pass corrected ─────────────────────────────────
+#  * Voyage's "$0.157/1k images" was unsourced — Voyage does not price per
+#    image at all. Corrected to a derived ~$0.60/1k.
+#  * Cohere's "$1.95/1k" is not a published rate either; it is derived from
+#    their pixel formula at a particular image size. See the cost lever below.
+#  * Azure AI Vision multimodal embeddings are DEPRECATED — excluded.
+#  * Replicate-hosted CLIP endpoints measure ~1000ms per call, which
+#    disqualifies them for the interactive query path. Excluded.
+#
+# ── the cost lever that is specific to us ────────────────────────────────
+# Cohere charges by PIXELS: tokens = (pixels / 784) * 4. Pinterest serves the
+# same pin at several sizes (/236x/, /474x/, /736x/, /originals/), so the
+# variant we embed is a cost dial nobody else gets:
+#     /736x/  ~ $1.95 / 1k images
+#     /474x/  ~ $0.81 / 1k images
+#     /236x/  ~ $0.20 / 1k images
+# Retrieval does not need the resolution that GENERATION needs, so embed a
+# small variant and still send the full-size image to the model. That decouples
+# index cost from output quality entirely.
+#
+# ── the honest gap ───────────────────────────────────────────────────────
+# Nobody has empirically confirmed a shared space by running vectors — every
+# claim here is documentary. Before building on any of these, run the smoke
+# test: embed three pins, embed "cinematic entrance into a fairy tale world",
+# and check that cosine ranks the fairy-tale pin first. Twenty lines, and it
+# converts "documented" into "proven".
+
+[embedder."cohere/embed-v4"]
+provider = "cohere"
+endpoint = "embed-v4.0"
+dimensions = 1536
+shared_image_text_space = true
+truncatable_dims = true
+max_batch_images = 96
+max_image_bytes = 5242880
+accepts_image_url = false
+cost_per_1k_images_usd = 0.81
+cost_per_1m_text_tokens_usd = 0.12
+typical_text_latency_ms = 150.0
+rate_limit_note = "2000 text inputs/min; 400 images/min on a production key, 5/min on trial"
+verified = true
+source = "docs.cohere.com multimodal-embeddings + semantic-search guide; verified 2026-08-18"
+notes = """RECOMMENDED DEFAULT. Best-evidenced of the field: Cohere's own semantic-search \
+guide performs exactly our operation end to end — images embedded as search_document, a \
+natural-language query embedded as search_query, the text vector handed straight to a \
+vector store to rank the images. No bridging step, no captioning. Matryoshka truncation to \
+1024/512/256 is genuine, and stacks with int8 quantization. Batch of 96 makes indexing a \
+2,000-pin board about five minutes. Cost shown is at Pinterest's /474x/ variant — see the \
+lever above. Takes base64 only, which costs little since the scraper already caches \
+every pin on disk. Latency is the weak number: ~150ms median but a ~100ms server-side \
+batching floor and p99 spikes measured in seconds, so the query cache is not optional."""
+
+[embedder."google/multimodalembedding"]
+provider = "google-vertex"
+endpoint = "multimodalembedding@001"
+dimensions = 1408
+shared_image_text_space = true
+truncatable_dims = true
+max_batch_images = 1
+accepts_image_url = true
+cost_per_1k_images_usd = 0.10
+verified = true
+source = "cloud.google.com get-multimodal-embeddings — 'Image and text embedding vectors are in the same semantic space with the same dimensionality'"
+notes = """The most unambiguous shared-space statement of any candidate — verbatim, not \
+inferred. Flat $0.10/1k regardless of pixels, so no size-variant games needed, and it \
+offers 128/256/512/1408 dimensions. The catch is batch=1: indexing 100K images means 100K \
+requests, which makes it slow for large backfills even though it is cheap. Good choice if \
+boards stay small."""
+
+[embedder."aws/nova-2-multimodal"]
+provider = "aws-bedrock"
+endpoint = "amazon.nova-2-multimodal-embeddings-v1:0"
+dimensions = 3072
+shared_image_text_space = true
+max_batch_images = 1
+accepts_image_url = true
+cost_per_1k_images_usd = 0.06
+verified = true
+source = "AWS machine-readable price list + Bedrock model docs; verified 2026-08-18"
+notes = """Cheapest confirmed per image, and price came from the machine-readable AWS price \
+list rather than a blog. 3072 dimensions is double most rivals — better ceiling on quality, \
+twice the storage. Batch=1 again. Requires AWS credentials and a Bedrock region, which is \
+more setup than an API key."""
+
+[embedder."voyage/multimodal-3.5"]
+provider = "voyage"
+endpoint = "voyage-multimodal-3.5"
+dimensions = 1024
+shared_image_text_space = true
+max_batch_images = 1000
+accepts_image_url = true
+cost_per_1k_images_usd = 0.60
+verified = true
+source = "docs.voyageai.com multimodal embeddings; price derived — Voyage bills tokens, not images"
+notes = """By far the best batch size found — 1000 images per call makes a large backfill \
+quick, and it accepts URLs so pins need never be uploaded. More expensive per image than \
+Google or AWS once the token pricing is converted. Worth revisiting if indexing throughput \
+becomes the bottleneck."""
+
+[embedder."nomic/embed-vision-v1.5"]
+provider = "nomic"
+endpoint = "nomic-embed-vision-v1.5"
+dimensions = 768
+shared_image_text_space = true
+max_batch_images = 1
+accepts_image_url = true
+verified = true
+source = "docs.nomic.ai/atlas/embeddings-and-retrieval/multimodality — vision model explicitly aligned to nomic-embed-text-v1.5"
+notes = """The verification pass called this the strongest shared-space evidence of any \
+candidate. Note the unusual shape: images go through nomic-embed-vision-v1.5 and text \
+through nomic-embed-text-v1.5, two model ids sharing one space by design — so the adapter \
+must call different endpoints per modality. 768 dims is the smallest here, which means the \
+cheapest storage and fastest search."""
