@@ -1,0 +1,833 @@
+# Model profiles — the facts, as data.
+#
+# Adding a model is a table here, not a code change.
+#
+# ── provenance ────────────────────────────────────────────────────────────
+# Researched 2026-08-18. `verified = true` means K came from official
+# machine-readable schema or official docs, not a blog post or a wrapper.
+# Runway numbers are JSON Schema `maxItems` from
+# https://docs.dev.runwayml.com/openapi.json (the rendered docs are a JS SPA
+# that yields nothing to fetchers; openapi.json and llms-full.txt are the only
+# machine-readable sources). Re-fetch on a schedule: Runway shipped 8+ model
+# changes between May and August 2026.
+#
+# ── routing traps found during research ───────────────────────────────────
+# 1. gen4_aleph was RETIRED 2026-07-30 and now hard-fails. Its successor
+#    aleph2 is NOT a drop-in for our purposes — see its notes.
+# 2. fal's wan/v2.7/edit-video wrapper accepts ONE reference image; Alibaba's
+#    own API for the same model accepts FOUR. Going direct quadruples the
+#    board images that reach the result.
+# 3. Runway's /v1/generate/video "model router" caps referenceImages at 4.
+#    Call model endpoints directly or most of a board is silently discarded.
+# 4. fal-ai/wan-vace is deprecated — still listed on the provider's model pages.
+#
+# ── aspect ratios ─────────────────────────────────────────────────────────
+# `aspects = []` means "no declared restriction". Deliberately open: an
+# incomplete list REJECTS valid requests, the worse failure. Separately,
+# min/max_input_aspect gate the shape of INPUT images — tall Pinterest pins
+# can exceed these and be refused, so the fitter should clamp into range.
+#
+# ── serialization (added 2026-08-19, every wired schema re-fetched live) ──
+# Providers disagree about the SHAPE of a value, not just its range, and the
+# conventions differ PER MODEL, not per provider. Four facts per profile:
+#   image_wire   — url | url_list | uri_objects | unsupported
+#   ratio_arg + ratio_wire — the ratio param's name and its reduced→wire map;
+#                  keys are normalized ("21:9" and "7:3" are the same key);
+#                  a negotiated aspect missing from the map RAISES, never drops
+#   ratio_required/ratio_default — routes that 400 without a ratio
+#   seed_arg / static_args — opt-in seed; constant dials (moderation, audio)
+# Duration serializes ONLY when the profile declares durations/duration_range:
+# wan-i2v and minimax have no duration field at all, and both providers can
+# reject unknown keys (Runway provably does).
+
+# ══════════ VIDEO-TO-VIDEO WITH IMAGE REFERENCES — the priority ═══════════
+# Source video + board images as the instruction. Ordered by how many board
+# images actually reach the result.
+
+[model."runway/seedance2_5"]
+provider = "runway"
+endpoint = "seedance2_5"
+capabilities = ["video_to_video_with_image_refs", "image_to_video"]
+max_images = 30
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+# Provider-independent ByteDance policy, confirmed on BOTH providers and BOTH
+# input types 2026-08-19: fal reference images (3/3) AND Runway promptVideo
+# (INPUT_PREPROCESSING.SAFETY.THIRD_PARTY on real footage, 0 credits billed).
+forbids_faces = true
+# Provider enforces "input video between 4 and 30 seconds" at preprocessing,
+# and a nominal 4.5s clip FAILED it (container duration probes short). The
+# floor is padded to 5s so a marginal clip is caught before submit.
+min_input_seconds = 5.0
+duration_range = [4.0, 30.0]
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+min_input_aspect = 0.4
+max_input_aspect = 4.0
+image_arg = "references"
+image_wire = "uri_objects"
+video_arg = "promptVideo"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+verified = true
+# CONFIRMED AGAINST THE LIVE API 2026-08-19, not just docs. A doc fetch had
+# claimed `referenceImages`; a validation probe settled it for free. Sending
+# `references` makes Runway walk into the array and try to FETCH the uri —
+# "Failed to fetch asset" at path ["references","[0]",".uri"] — which proves
+# both the field name and the {uri: ...} object shape. Sending
+# `referenceImages` returns 'Unrecognized key'. Reproduce any time with a POST
+# that omits promptVideo: validation fails before any GPU time, so it is free.
+source = "docs.dev.runwayml.com/openapi.json — /v1/video_to_video, references maxItems 30; field name and item shape confirmed live 2026-08-19; ratio enum re-fetched 2026-08-19"
+notes = """BEST FIT FOR THE PRIMARY USE CASE, by a wide margin. Thirty reference images \
+means an entire universe cluster can condition one restyle, so truncation rarely bites. \
+Also takes 9 reference videos and 10 reference audio. 4-30s out, up to 1080p. Reference \
+images are billed FREE — you pay for output seconds plus input/reference video seconds — \
+so sending more board images costs nothing. NO seed and NO contentModeration in its \
+schema — Runway 400s unrecognized keys, so neither is ever sent here. THE APPROVED \
+LOOK: Seedance 2.5 output passed review on 4 separate shots where kling_o3_edit \
+and gemini_image3.1_flash were both rejected as synthetic-looking. THE PARADOX, encoded so nobody re-inverts it: the approved-look model \
+FORBIDS FACES IN ITS INPUTS (forbids_faces=true; refused real footage of people at \
+INPUT_PREPROCESSING.SAFETY.THIRD_PARTY, 0 credits) — so the look is reachable only \
+for unpeopled material, and people footage routes to runway/hailuo3. Source video \
+arrives via the uploads flow (POST /v1/uploads type=ephemeral → presigned FORM POST → \
+runway:// URI): inline data-URI video past ~2MB resets the connection, live-confirmed \
+2026-08-19."""
+# Seedance's OWN pixel enum, not gen4's: 4:3 here is 1112:834 (gen4's 1104:832
+# is NOT legal on this route). Mapped to the 720p family for cost; the enum
+# also carries 1080p rungs (1920:1080 … 1080:1920) if output size ever becomes
+# a product dial. No 4K on seedance2_5 — the 3840-class values belong to
+# seedance2, a different model.
+[model."runway/seedance2_5".ratio_wire]
+"16:9" = "1280:720"
+"9:16" = "720:1280"
+"4:3" = "1112:834"
+"3:4" = "834:1112"
+"1:1" = "960:960"
+"21:9" = "1470:630"
+[model."runway/seedance2_5".verdicts]
+approved_look = "verified (observed 2026-08-19, n=4 shots passed visual review)"
+human_faces_in_inputs = "refuted (provider moderation, both providers, both input types; 2026-08-19)"
+
+[model."fal/seedance_2_5_ref2v"]
+provider = "fal"
+endpoint = "bytedance/seedance-2.5/reference-to-video"
+capabilities = ["video_to_video_with_image_refs", "image_to_video"]
+max_images = 30
+forbids_faces = true
+min_input_seconds = 5.0
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "image_urls"
+image_wire = "url_list"
+video_arg = "video_urls"
+video_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+# Measured 2026-08-19: this endpoint declined two people-heavy boards at every
+# rung of the narrowing ladder (24/12/6 and 20/10/5). A retry of the same
+# profile returns the same answer, so the fallback when a provider declines
+# is the next profile in this list. Veo3 sits
+# last: one reference image and an 8 s cap make it the narrowest fallback.
+fallbacks = ["fal/vidu_q2_ref2v", "fal/veo3_i2v"]
+duration_range = [4.0, 30.0]
+duration_format = "int_string"
+cost_per_second_usd = 0.097
+verified = true
+source = "fal.ai model page — image_urls <=30, video_urls <=10, audio_urls <=10, global cap 50 files; input schema re-fetched 2026-08-19 (aspect_ratio enum, no seed field)"
+notes = """The same Seedance 2.5 reference budget reached through fal instead of Runway. \
+Useful as a fallback when Runway is rate-limited, and it is the largest reference budget \
+in fal's catalogue. No seed field in its schema. aspect_ratio defaults to 'auto' when \
+unsent, which matches the source video on the restyle path."""
+[model."fal/seedance_2_5_ref2v".ratio_wire]
+"21:9" = "21:9"
+"16:9" = "16:9"
+"4:3" = "4:3"
+"1:1" = "1:1"
+"3:4" = "3:4"
+"9:16" = "9:16"
+
+[model."runway/seedance2_mini"]
+provider = "runway"
+endpoint = "seedance2_mini"
+capabilities = ["video_to_video_with_image_refs", "image_to_video"]
+max_images = 9
+forbids_faces = true
+min_input_seconds = 5.0
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+duration_range = [4.0, 15.0]
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+min_input_aspect = 0.4
+max_input_aspect = 4.0
+image_arg = "references"
+image_wire = "uri_objects"
+video_arg = "promptVideo"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — references maxItems 9; ratio enum re-fetched 2026-08-19"
+notes = """Cheapest Seedance 2 tier on Runway's video_to_video endpoint, 480p/720p only. \
+Same 9-image budget as its larger siblings — the sensible default for iterating before \
+committing to seedance2_5. No seed, no contentModeration in its schema."""
+# The mini enum tops out at the 720p family — no 1080p rungs exist here.
+[model."runway/seedance2_mini".ratio_wire]
+"16:9" = "1280:720"
+"9:16" = "720:1280"
+"4:3" = "1112:834"
+"3:4" = "834:1112"
+"1:1" = "960:960"
+"21:9" = "1470:630"
+
+[model."runway/hailuo3"]
+provider = "runway"
+endpoint = "hailuo3"
+capabilities = ["video_to_video_with_image_refs", "image_to_video"]
+max_images = 9
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+duration_range = [5.0, 15.0]
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+min_input_aspect = 0.2
+max_input_aspect = 4.0
+image_arg = "references"
+image_wire = "uri_objects"
+video_arg = "promptVideo"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+aspects = ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — references maxItems 9; ratio enum re-fetched 2026-08-19"
+notes = """MiniMax H3 via Runway. promptText is MANDATORY here, unlike the Seedance \
+variants — the router must supply a directive. Widest input-aspect tolerance found \
+(0.2-4.0), so it accepts tall Pinterest pins others refuse. +2 credits per reference \
+image, so unlike seedance2_5 the reference budget is not free. Its ratio vocabulary is \
+REDUCED strings plus 'adaptive' — sending seedance-style '1280:720' here 400s, the \
+live failure that motivated per-model ratio tables. Unsent, it defaults to adaptive. \
+Observed 2026-08-19, n=16 v2v renders of people footage: all 16 completed and \
+people stayed PHOTOGRAPHIC. Measured \
+behaviors: output 2x UPSCALES (960x720 -> 1920x1440) with 'adaptive' holding source \
+aspect; OUTPUT DURATION IS NOT RELIABLY INPUT-LENGTH — most clips return near-input \
+but some return a ~5.2s floor case even from 7.0-8.5s inputs, so pad EDL assembly \
+with last-frame clones; concurrency 3 held ~75min without throttling. Prompt \
+ingredients that measured well: an anti-beautification clause ('visible skin texture, \
+pores, natural imperfections, no retouching') removed the plastic look; \
+light-not-colour wording; 'preserve the original camera motion and the source video's \
+photographic grain exactly'. Prompt-directed OBJECT REMOVAL works in v2v (n=2 \
+visually verified: 'remove the scripts from their hands entirely')."""
+[model."runway/hailuo3".verdicts]
+human_preserving_restyle = "verified (observed 2026-08-19, n=16 renders of people footage: 0 refusals, faces stayed photographic)"
+v2v_object_removal = "verified (n=2, prompt-directed removal held visually; 2026-08-19)"
+output_duration_follows_input = "sometimes (n=16: most near-input, ~5.2s floor cases observed from 7-8.5s inputs; pad assembly; 2026-08-19)"
+[model."runway/hailuo3".ratio_wire]
+"21:9" = "21:9"
+"16:9" = "16:9"
+"4:3" = "4:3"
+"1:1" = "1:1"
+"3:4" = "3:4"
+"9:16" = "9:16"
+
+[model."alibaba/wan_2_7_videoedit"]
+provider = "alibaba"
+endpoint = "wan2.7-videoedit"
+capabilities = ["video_to_video_with_image_refs"]
+max_images = 4
+accepts = ["https_url", "data_uri"]
+aspects = ["16:9", "9:16", "1:1", "4:3", "3:4"]
+duration_range = [2.0, 10.0]
+max_bytes_per_image = 20971520
+min_input_aspect = 0.125
+max_input_aspect = 8.0
+image_arg = "reference_image"
+video_arg = "video"
+prompt_arg = "prompt"
+verified = true
+source = "alibabacloud.com/help/en/model-studio/wan-video-editing-api-reference — 'Maximum four reference images'"
+notes = """STRONGEST DOCUMENTED BACKGROUND-REPLACEMENT FIT. Explicitly supports background \
+swaps, outfit changes and restyling while preserving subject motion. Source 2-10s, max \
+100MB. Omitting duration keeps input length; omitting ratio matches input aspect. Declares \
+1:1, so square is confirmed here. Needs DASHSCOPE_API_KEY and the X-DashScope-Async header \
+— no adapter yet. Do NOT reach this model through fal's wrapper, which allows only one \
+reference image."""
+
+[model."fal/kling_o3_edit"]
+provider = "fal"
+endpoint = "fal-ai/kling-video/o3/pro/video-to-video/edit"
+capabilities = ["video_to_video_with_image_refs"]
+max_images = 4
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "image_urls"
+image_wire = "url_list"
+video_arg = "video_url"
+video_wire = "url"
+prompt_arg = "prompt"
+verified = true
+source = "fal.ai/models/fal-ai/kling-video/o3/pro/video-to-video/edit — image_urls cap 4; schema re-fetched 2026-08-19: NO aspect_ratio, NO duration, NO seed"
+notes = """BEST TAG-ADDRESSABLE FIT. Reference images are addressable from the prompt as \
+@Image1, @Image2 — fal's own worked example is literally a background replacement \
+('Change environment to be fully snow as @Image1'). That addressability means the prompt \
+can say which board image governs which part of the scene, which nothing else here \
+offers. AESTHETIC LIMIT, observed 2026-08-19 (n=1 clip of people footage): it \
+re-renders PEOPLE. Printed graphics in frame were preserved but faces came out \
+synthetic-looking. Environment swaps yes; human-preserving photoreal restyle NO. \
+DO NOT route people footage to any Seedance profile: runway/seedance2_5 refused real \
+footage of people at input preprocessing (INPUT_PREPROCESSING.SAFETY.THIRD_PARTY, \
+2026-08-19, 0 credits) — the face rule is ByteDance-side and applies to promptVideo, \
+not just image refs (forbids_faces=true on every Seedance profile encodes it). \
+Seedance's approved look is only reachable for unpeopled material. For v2v of real \
+people the remaining multi-ref path is runway/hailuo3 (adaptive ratio) — VERIFIED \
+2026-08-19 on people footage, faces stayed photographic."""
+[model."fal/kling_o3_edit".verdicts]
+environment_swap = "verified (observed 2026-08-19, n=1: printed graphics in frame survived the restyle)"
+human_preserving_restyle = "refuted (observed 2026-08-19, n=1 clip: people re-rendered with a synthetic look)"
+
+[model."fal/bernini_r_reference_edit"]
+provider = "fal"
+endpoint = "fal-ai/bernini-r/reference-edit-video"
+capabilities = ["video_to_video_with_image_refs"]
+max_images = 5
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "reference_image_urls"
+image_wire = "url_list"
+video_arg = "video_url"
+video_wire = "url"
+prompt_arg = "prompt"
+seed_arg = "seed"
+verified = true
+source = "fal.ai/models/fal-ai/bernini-r/reference-edit-video/api — reference_image_urls, up to 5; schema re-fetched 2026-08-19: NO aspect_ratio or duration (num_frames/fps), seed present"
+notes = """Brings an object, material, background, style or weather from reference images \
+into an existing video. reference_image_urls is REQUIRED, not optional. Length is \
+num_frames/frames_per_second, not a duration field."""
+
+[model."runway/gemini_omni_flash"]
+provider = "runway"
+endpoint = "gemini_omni_flash"
+capabilities = ["video_to_video_with_image_refs"]
+max_images = 5
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+image_arg = "references"
+image_wire = "uri_objects"
+video_arg = "videoUri"
+prompt_arg = "promptText"
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — references maxItems 5; schema re-fetched 2026-08-19: the video route has NO ratio field"
+notes = """Instruction-driven video editing. Leanest signature of the Runway v2v family, \
+but the input video is capped at 10s and output at 720p. promptText required. Its \
+video_to_video schema carries NO ratio, NO duration, NO seed — and Runway rejects \
+unrecognized keys, so the absent ratio_arg here is a fact, not an omission."""
+
+[model."pika/pikaswaps"]
+provider = "pika"
+endpoint = "pika/pikaswaps/video-to-video"
+capabilities = ["video_to_video_with_image_refs"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+image_arg = "image"
+video_arg = "video"
+prompt_arg = "prompt"
+verified = true
+source = "api.dev.pika.art/v1 — pikaswaps"
+notes = """One image only, but UNIQUELY offers region targeting — you can point the swap at \
+a specific area rather than restyling the whole frame. Nothing else researched does this, \
+so it is the right tool when the edit is local rather than global."""
+
+[model."runway/aleph2"]
+provider = "runway"
+endpoint = "aleph2"
+capabilities = ["video_to_video"]
+max_images = 5
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+image_arg = "keyframes"
+image_wire = "unsupported"
+video_arg = "videoUri"
+prompt_arg = "promptText"
+seed_arg = "seed"
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — keyframes maxItems 5; changelog 2026-07-30 retiring gen4_aleph; schema re-fetched 2026-08-19 (keyframe items carry uri + seconds)"
+notes = """REPLACES the retired gen4_aleph, but NOT as a board-image target — note it is \
+deliberately registered WITHOUT video_to_video_with_image_refs. Its five slots are \
+`keyframes`, each REQUIRING a timestamp, meaning 'the video should look like this AT time \
+X'. That is timed guidance for editing an actual frame of your footage, not a free-floating \
+style reference — encoded as image_wire 'unsupported', so handing it board images raises \
+preflight instead of 400ing at the provider. Route board images to seedance2_5 instead. \
+Output length follows the input video (2-30s), so it has no duration parameter, and its \
+`ratio` field is deprecated in favour of targetAspectRatio, which only applies to \
+expand/outpaint — so no ratio is ever sent."""
+[model."runway/aleph2".static_args]
+contentModeration = { publicFigureThreshold = "low" }
+
+# ══════════════════ IMAGE GENERATION AND MULTI-IMAGE FUSION ═══════════════
+
+[model."runway/gpt_image_2"]
+provider = "runway"
+endpoint = "gpt_image_2"
+capabilities = ["text_to_image", "image_to_image", "multi_image_fusion"]
+max_images = 16
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+image_arg = "referenceImages"
+image_wire = "uri_objects"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+ratio_required = true
+ratio_default = "auto"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "3:2", "2:3", "21:9"]
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — /v1/text_to_image, referenceImages maxItems 16; ratio enum re-fetched 2026-08-19 (required; carries 'auto')"
+notes = """Largest image-reference budget in Runway's catalogue — the strongest fusion \
+target. ratio is REQUIRED by its schema — omitting it 400s. 'auto' is legal here, so an \
+unexpressed aspect defers to the model. No seed, no contentModeration in its schema."""
+[model."runway/gpt_image_2".ratio_wire]
+"16:9" = "1920:1088"
+"9:16" = "1088:1920"
+"4:3" = "1920:1440"
+"3:4" = "1440:1920"
+"1:1" = "1920:1920"
+"3:2" = "1920:1280"
+"2:3" = "1280:1920"
+"21:9" = "2048:880"
+
+[model."runway/gemini_image3.1_flash"]
+provider = "runway"
+endpoint = "gemini_image3.1_flash"
+capabilities = ["text_to_image", "image_to_image", "multi_image_fusion"]
+max_images = 14
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+image_arg = "referenceImages"
+image_wire = "uri_objects"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+ratio_required = true
+ratio_default = "1024:1024"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "3:2", "2:3", "21:9"]
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — referenceImages maxItems 14; ratio enum re-fetched 2026-08-19 (required, no 'auto')"
+notes = """Fourteen references, and cheaper than gpt_image_2 for most fusion work. ratio \
+is REQUIRED and its enum has no 'auto', so square is the declared default. The enum \
+also has no true 16:9 — 1344:768 (1.75) is the closest legal value, mapped knowingly. \
+AESTHETIC LIMIT, observed 2026-08-19 (n=2, both rejected on review): a synthetic \
+look is baked in, so it is not used for photoreal plates. Fine for stylized fusion; not for anything meant to read as a \
+photograph."""
+# 1K family chosen from a 56-value enum; 2K/4K rungs exist if size becomes a dial.
+[model."runway/gemini_image3.1_flash".ratio_wire]
+"16:9" = "1344:768"
+"9:16" = "768:1344"
+"4:3" = "1184:864"
+"3:4" = "864:1184"
+"1:1" = "1024:1024"
+"3:2" = "1248:832"
+"2:3" = "832:1248"
+"21:9" = "1536:672"
+[model."runway/gemini_image3.1_flash".verdicts]
+photoreal_plates = "refuted (observed 2026-08-19, n=3 outputs rejected on review: synthetic look)"
+layout_accurate_refs = "verified (observed 2026-08-19: fine for layout references, not finals)"
+
+[model."runway/gen4_image"]
+provider = "runway"
+endpoint = "gen4_image"
+capabilities = ["text_to_image", "image_to_image", "multi_image_fusion"]
+max_images = 3
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+image_arg = "referenceImages"
+image_wire = "uri_objects"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+ratio_required = true
+ratio_default = "1920:1080"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+seed_arg = "seed"
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — referenceImages maxItems 3; ratio enum + contentModeration/seed presence re-fetched 2026-08-19"
+notes = """Gen-4 References. Only three slots, but each reference takes a `tag` (3-16 chars) \
+so the prompt can address images by name. gen4_image_turbo shares the schema but REQUIRES \
+at least one reference image. ratio is REQUIRED (no 'auto'). One of only five Runway \
+models whose schema accepts contentModeration and seed."""
+[model."runway/gen4_image".ratio_wire]
+"16:9" = "1920:1080"
+"9:16" = "1080:1920"
+"4:3" = "1440:1080"
+"3:4" = "1080:1440"
+"1:1" = "1024:1024"
+"21:9" = "1680:720"
+[model."runway/gen4_image".static_args]
+contentModeration = { publicFigureThreshold = "low" }
+
+[model."gemini/nano_banana"]
+provider = "gemini"
+endpoint = "gemini-2.5-flash-image"
+capabilities = ["text_to_image", "image_to_image", "multi_image_fusion"]
+max_images = 3
+accepts = ["base64"]
+image_arg = "inlineData"
+prompt_arg = "text"
+verified = true
+source = "Google Gemini API image docs — 3 input images"
+notes = """CORRECTED: this was registered at 6 on a guess; the documented figure is 3. \
+Newer Gemini image models take far more (gemini-3.1-flash-image at 14), so prefer those \
+for fusing a whole cluster. Family verdict applies: the nano-banana/Gemini-image look is \
+synthetic — rejected for photoreal plates after review (see \
+runway/gemini_image3.1_flash.verdicts)."""
+[model."gemini/nano_banana".verdicts]
+photoreal_plates = "refuted (family result shared with gemini_image3.1_flash; 2026-08-19)"
+
+# ═══════════════════════ IMAGE-TO-VIDEO (single still) ════════════════════
+
+[model."runway/gen4_turbo"]
+provider = "runway"
+endpoint = "gen4_turbo"
+capabilities = ["image_to_video"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://api.dev.runwayml.com/v1/uploads"
+duration_range = [2.0, 10.0]
+max_bytes_per_image = 16777216
+max_bytes_data_uri = 5242880
+min_input_aspect = 0.5
+max_input_aspect = 2.0
+image_arg = "promptImage"
+image_wire = "url"
+prompt_arg = "promptText"
+ratio_arg = "ratio"
+ratio_required = true
+ratio_default = "1280:720"
+aspects = ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+seed_arg = "seed"
+verified = true
+source = "docs.dev.runwayml.com/openapi.json — schema re-fetched 2026-08-19: promptImage is scalar-legal, ratio REQUIRED"
+notes = """Still live. Note the narrow input-aspect gate (0.5-2.0) — tall Pinterest pins \
+will be rejected unless the fitter clamps them first. promptImage is a SCALAR uri (an \
+array form exists but caps at one 'first'-position item), where every video route wraps \
+references in objects — the shape mismatch the adapter must model \
+for stills. ratio is REQUIRED: omitting it 400s. Takes contentModeration and seed."""
+[model."runway/gen4_turbo".ratio_wire]
+"16:9" = "1280:720"
+"9:16" = "720:1280"
+"4:3" = "1104:832"
+"3:4" = "832:1104"
+"1:1" = "960:960"
+"21:9" = "1584:672"
+[model."runway/gen4_turbo".static_args]
+contentModeration = { publicFigureThreshold = "low" }
+
+[model."fal/hailuo_minimax"]
+provider = "fal"
+endpoint = "fal-ai/minimax/video-01-live/image-to-video"
+capabilities = ["image_to_video"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "image_url"
+image_wire = "url"
+prompt_arg = "prompt"
+durations = [5.0]
+duration_on_wire = false
+cost_per_second_usd = 0.010
+verified = true
+source = "fal.ai model page; input schema re-fetched 2026-08-19 — NO duration, NO aspect_ratio, NO seed fields; prompt_optimizer defaults true"
+notes = """Cheapest video model on fal. Quality dips on fast motion. Output is a fixed \
+~5s: durations=[5.0] exists so cost estimates and job records clamp to reality, while \
+duration_on_wire=false keeps the key off the wire — the schema has NO duration field, \
+nor aspect_ratio, nor seed. prompt_optimizer is forced OFF: it defaults on upstream, \
+rewrites the directive, and injects erratic motion — the auto-enhance trap the \
+prompt-craft corpus warns about."""
+[model."fal/hailuo_minimax".static_args]
+prompt_optimizer = false
+
+[model."fal/wan_i2v"]
+provider = "fal"
+endpoint = "fal-ai/wan-i2v"
+capabilities = ["image_to_video"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "image_url"
+image_wire = "url"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["16:9", "9:16", "1:1"]
+durations = [5.0]
+duration_on_wire = false
+seed_arg = "seed"
+cost_per_second_usd = 0.015
+verified = true
+source = "fal.ai model page; input schema re-fetched 2026-08-19 — NO duration field (num_frames/frames_per_second control length)"
+notes = """Wan 2.1. Solid for low-motion shots and first/last-frame interpolation. Length \
+is num_frames/frames_per_second (defaults 81 @ 16fps ≈ 5s): durations=[5.0] clamps cost \
+estimates and job records to that reality, and duration_on_wire=false keeps the key off \
+the wire, where the schema has no such field."""
+[model."fal/wan_i2v".ratio_wire]
+"16:9" = "16:9"
+"9:16" = "9:16"
+"1:1" = "1:1"
+
+[model."fal/kling_v25_turbo"]
+provider = "fal"
+endpoint = "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"
+capabilities = ["image_to_video"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+durations = [5.0, 10.0]
+duration_format = "int_string"
+image_arg = "image_url"
+image_wire = "url"
+prompt_arg = "prompt"
+verified = true
+source = "fal OpenAPI schema probe, 2026-08-19 — replaces the DEAD v1.5/standard path; duration_format confirmed live 2026-08-19; re-fetch confirmed NO seed field"
+notes = """REPLACES fal-ai/kling-video/v1.5/standard/image-to-video, which returns 404 — the \
+whole Kling v1.x standard line is gone. This is the drop-in because it still names the field \
+`image_url`; v3/pro renamed it to `start_image_url`, so upgrading further is not a path swap. \
+Exposes NO aspect_ratio parameter: output shape is inherited from the start image, which is \
+why fitting the image is the reliable way to control it. No seed field either."""
+
+# ════════════ Added 2026-08-19 after a live endpoint audit ════════════════
+# Seedance 2.5 was the ONLY registered path taking a whole board (K=30), which
+# made board-to-video a single point of failure. These add two more, plus the
+# one fal video endpoint that exposes a documented safety_tolerance parameter.
+
+[model."fal/vidu_q2_ref2v"]
+provider = "fal"
+endpoint = "fal-ai/vidu/q2/reference-to-video"
+capabilities = ["image_to_video"]
+max_images = 7
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "reference_image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["16:9", "9:16", "1:1"]
+durations = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+duration_format = "int"
+seed_arg = "seed"
+verified = true
+source = "fal OpenAPI schema probe, 2026-08-19; re-fetch same day — duration is a bare INTEGER enum 1-8 (default 4), aspect_ratio 16:9|9:16|1:1, seed present; NO video field of any kind"
+notes = """Second multi-reference path, so board-to-video no longer depends on Seedance alone. \
+CORRECTED by the evening schema re-fetch: this endpoint takes NO video input — the earlier \
+video_to_video_with_image_refs capability and the 7-to-4 conditional K were removed because \
+its Input schema has no video field anywhere, and footage routed here would be silently \
+discarded (the luma failure). As a seedance fallback it now serves board-to-video jobs \
+only; restyle jobs skip it. Duration tops out at 8s and types as a bare integer — the \
+third duration type seen live."""
+[model."fal/vidu_q2_ref2v".ratio_wire]
+"16:9" = "16:9"
+"9:16" = "9:16"
+"1:1" = "1:1"
+
+[model."fal/kling_v16_elements"]
+provider = "fal"
+endpoint = "fal-ai/kling-video/v1.6/pro/elements"
+capabilities = ["image_to_video"]
+max_images = 4
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "input_image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["16:9", "9:16", "1:1"]
+durations = [5.0, 10.0]
+duration_format = "int_string"
+verified = true
+source = "fal OpenAPI schema probe, 2026-08-19; re-fetch same day — duration is the STRING '5'|'10' (a latent 422: it was undeclared), aspect_ratio 16:9|9:16|1:1, NO seed"
+notes = """Third multi-reference path. Four images through Kling's Elements conditioning. \
+Like every Kling on fal, duration is a string enum — a bare number 422s."""
+[model."fal/kling_v16_elements".ratio_wire]
+"16:9" = "16:9"
+"9:16" = "9:16"
+"1:1" = "1:1"
+
+[model."fal/veo3_i2v"]
+provider = "fal"
+endpoint = "fal-ai/veo3/image-to-video"
+capabilities = ["image_to_video"]
+max_images = 1
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+image_arg = "image_url"
+image_wire = "url"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["16:9", "9:16"]
+durations = [4.0, 6.0, 8.0]
+duration_format = "suffix_string"
+seed_arg = "seed"
+cost_per_second_usd = 0.20
+verified = true
+source = "fal OpenAPI schema probe, 2026-08-19 -- safety_tolerance enum 1-6, duration '4s'|'6s'|'8s'; re-fetch same day: aspect_ratio auto|16:9|9:16, seed present"
+notes = """Exposes a documented safety_tolerance parameter (1-6, default 4) and an \
+auto_fix option that rewrites prompts the provider's policy rejects. About four times Kling per second ($0.20/s without audio), so it is a fallback when \
+a provider declines, not the default. safety_tolerance and audio-off \
+travel as static_args: profile data, not an adapter special case."""
+[model."fal/veo3_i2v".ratio_wire]
+"16:9" = "16:9"
+"9:16" = "9:16"
+[model."fal/veo3_i2v".static_args]
+safety_tolerance = "6"
+generate_audio = false
+
+# ═══════════════ Higgsfield — added 2026-08-19; adapter + re-audit 2026-09-08 ═══
+#
+# Adapter: generation/adapters/higgsfield.py (developer API, api.higgsfield.ai,
+# key KEY_ID:KEY_SECRET from cloud.higgsfield.ai; status enum completed /
+# failed / nsfw / canceled, 'nsfw' routes as a content refusal). Re-read of
+# the OpenAPI on 2026-09-08:
+#
+# Still true: NO video-to-video route anywhere in the developer API. Every
+# video path is image-to-video (one start image, sometimes an end frame) or
+# text-to-video, so Higgsfield serves the image-to-video use case only.
+# Popcorn is reference-to-IMAGE (a storyboard frame set), not video — the
+# 2026-08-19 profile had it wrong and is corrected below.
+#
+# Most of the catalogue is resale (Seedance lite/pro, Kling 2.1/2.5, Hailuo,
+# Veo 3.1, Sora 2, Wan) and reachable through fal already. Additive on the
+# API: Popcorn (8 refs → up to 8 frames), Veo 3.1 reference-to-video (3
+# refs), Reve remix (2–4 refs), Soul reference/character (1 ref + trained
+# Soul ID), DoP camera presets (start/end frame + ≤2 motion presets — no
+# profile until the motion vocabulary is modeled as a dial).
+#
+# NOT on the API: Cinema Studio (≤50 refs), Seedance 2.5 omni-reference,
+# Genjutsu (video + ≤30 photos), draw-to-video, Kling 3.0. Those ride plan
+# credits on the web app, CLI and hosted MCP; no API profile exists for them.
+
+[model."higgsfield/popcorn"]
+provider = "higgsfield"
+endpoint = "higgsfield-ai/popcorn/auto"
+capabilities = ["text_to_image", "image_to_image", "multi_image_fusion"]
+max_images = 8
+accepts = ["https_url"]
+image_arg = "image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]
+seed_arg = "seed"
+verified = true
+source = "docs.higgsfield.ai/docs/openapi.json — /higgsfield-ai/popcorn/auto: image_urls 0–8, num_images 1–8, 720p/1600p, aspect_ratio enum of 7, seed; re-read 2026-09-08"
+notes = """Reference-to-image storyboarder: up to eight board references in, up to eight \
+frames out. The right target when a board should become a frame set before any video \
+model sees it (contact sheet → keyframes), not a video route."""
+
+[model."higgsfield/popcorn".ratio_wire]
+"1:1" = "1:1"
+"16:9" = "16:9"
+"9:16" = "9:16"
+"4:3" = "4:3"
+"3:4" = "3:4"
+"3:2" = "3:2"
+"2:3" = "2:3"
+
+[model."higgsfield/reve_remix"]
+provider = "higgsfield"
+endpoint = "reve/remix"
+capabilities = ["image_to_image", "multi_image_fusion"]
+max_images = 4
+accepts = ["https_url"]
+image_arg = "image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+aspects = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "5:4", "4:5"]
+verified = true
+source = "docs.higgsfield.ai/docs/openapi.json — /reve/remix: image_urls minItems 2 maxItems 4, aspect_ratio enum of 9; read 2026-09-08"
+notes = """Reve's multi-image remix: two to four references fused into one still. Note the \
+schema's minimum of two — a single reference is refused; send it to soul/reference instead."""
+
+[model."higgsfield/reve_remix".ratio_wire]
+"1:1" = "1:1"
+"16:9" = "16:9"
+"9:16" = "9:16"
+"4:3" = "4:3"
+"3:4" = "3:4"
+"3:2" = "3:2"
+"2:3" = "2:3"
+"5:4" = "5:4"
+"4:5" = "4:5"
+
+[model."higgsfield/veo3_1_ref2v"]
+provider = "higgsfield"
+endpoint = "veo3.1/reference-to-video"
+capabilities = ["image_to_video", "multi_image_to_video"]
+max_images = 3
+accepts = ["https_url"]
+image_arg = "image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+verified = true
+durations = [4.0, 6.0, 8.0]
+duration_format = "int_string"
+ratio_arg = "aspect_ratio"
+aspects = ["16:9", "9:16"]
+source = "docs.higgsfield.ai/docs/openapi.json — /veo3.1/reference-to-video: image_urls 1–3, duration '4'/'6'/'8', 16:9 or 9:16, 720p/1080p, generate_audio; re-read 2026-09-08"
+notes = """Three references. fal's own Veo3 image-to-video endpoint is already wired and is \
+the only fal video endpoint that exposes a documented moderation parameter, so this is a second \
+provider for the same model rather than new reach: use it when the account's credits live here."""
+
+[model."higgsfield/veo3_1_ref2v".ratio_wire]
+"16:9" = "16:9"
+"9:16" = "9:16"
+
+# ═══════════ Nano Banana Pro via fal — added 2026-08-28 ═══════════
+# Google serves gemini-3-pro-image direct only to billing-enabled projects:
+# a free-tier key gets an INSTANT 503 (~2.4s, measured across 2 days) while
+# gemini-3.1-flash-image serves fine on the same key. Not a demand spike — a
+# tier gate. This fal endpoint is the same model behind fal's billing, with
+# the reference conditioning the direct free tier was never going to give us.
+
+[model."fal/nano_banana_pro_edit"]
+provider = "fal"
+endpoint = "fal-ai/nano-banana-pro/edit"
+capabilities = ["image_to_image", "multi_image_fusion"]
+max_images = 6
+accepts = ["https_url", "data_uri"]
+upload_endpoint = "https://rest.alpha.fal.ai/storage/upload"
+aspects = ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"]
+image_arg = "image_urls"
+image_wire = "url_list"
+prompt_arg = "prompt"
+ratio_arg = "aspect_ratio"
+seed_arg = "seed"
+verified = true
+source = "fal OpenAPI schema probe 2026-08-28 — NanoBananaProEditInput: prompt+image_urls required; aspect_ratio enum incl 4:5 and auto; resolution 1K/2K/4K; safety_tolerance enum '1'-'6' default '4'; seed present; image_urls maxItems unstated (playbook DOC: Pro takes 6 obj + 5 char + 3 style refs)"
+notes = """Nano Banana Pro (gemini-3-pro-image) WITH image references, reachable when
+Google's direct free tier sheds the request. aspect_ratio is a reduced string with
+'auto' available; resolution and safety_tolerance ride static_args. max_images=6 is
+conservative — the model's structured budget is larger, but consistency degrades
+past 3-4 active references on every platform measured."""
+
+[model."fal/nano_banana_pro_edit".ratio_wire]
+"21:9" = "21:9"
+"16:9" = "16:9"
+"3:2" = "3:2"
+"4:3" = "4:3"
+"5:4" = "5:4"
+"1:1" = "1:1"
+"4:5" = "4:5"
+"3:4" = "3:4"
+"2:3" = "2:3"
+"9:16" = "9:16"
+
+[model."fal/nano_banana_pro_edit".static_args]
+safety_tolerance = "6"
+resolution = "2K"
+output_format = "png"
