@@ -1,0 +1,207 @@
+# Bridge destinations — the ingestion surface of each external tool, as data.
+#
+# Every row is a fact sheet from a 2026-08-30 survey of integration surfaces
+# (7 probes, official docs + live schema checks). `verified = true`
+# means the surface came from official docs or a live probe, not user reports.
+# `export_selection` (export_bundle.py, 2026-09-02) reads the folder_drag rows;
+# the other bridge builds are still to come (docs/KNOWLEDGE_SCHEMA.md). The
+# rule: per-tool behavior reads these rows, never gets hardcoded.
+#
+# Doctrine carried over from providers.toml: endpoints rot fast. Re-probe on
+# a schedule.
+#
+# tos_posture is load-bearing. "clean" = the row has a documented
+# programmatic path. "manual_only" = no import API; a person performs the
+# in-app steps, and the ui_operator agent acts only behind its approval gate
+# before any submit. "hostile" = never operated: the loader rejects such a
+# row with an automated transport and ui_operator refuses it. `sanctioned`
+# is a recorded survey fact; no code branches on it.
+
+schema_version = 1
+
+[destination.export_bundle]
+probed_at = "2026-08-30"
+title = "Ordered export bundle (universal fallback)"
+transport = "folder_drag"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+naming_convention = "NN_role.ext zero-padded by selection rank (01_hero, 02_palette, ...) + contact_sheet.png + cheatsheet.txt with the role-addressed prompt scaffold"
+notes = "Reaches every target, because a person drags it in; one drag lands the whole ordered set. Build 01."
+source = "docs survey 2026-08-30"
+
+[destination.adobe_firefly_boards]
+probed_at = "2026-08-30"
+title = "Adobe Firefly Boards"
+transport = "mcp"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+url_requirements = ["public_https", "no_auth_wall"]
+notes = "Official Adobe MCP server exposes board-push tools (schemas verified live). Boards routes onward to Kling/Runway/Veo/Luma from its partner dropdown — indirect reach into closed apps. Guest tier exists."
+source = "docs survey 2026-08-30 (adobe-ltx); live MCP schema check"
+
+[destination.krea]
+probed_at = "2026-08-30"
+title = "Krea (API)"
+transport = "api_url"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+url_requirements = ["public_https"]
+notes = "krea-2 takes external image URLs directly in image_style_references as {url, strength} pairs — our hosted URLs are the whole transport. Brokers 50+ models on the user's own token. Assets API exists; moodboards are read-only via API (no create/populate endpoint)."
+source = "docs survey 2026-08-30 (krea-freepik) (official API docs)"
+
+[destination.higgsfield_api]
+probed_at = "2026-08-30"
+title = "Higgsfield (official REST API, new 2026)"
+transport = "api_url"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+notes = "Key auth; accepts public image URLs. Official MCP + CLI also exist, and the vendor's own 'Higgsfield Instant' Chrome extension can right-click images from any page — including our served board page — into their app."
+source = "docs survey 2026-08-30 (aggregators) (official docs)"
+
+[destination.openart_mcp]
+probed_at = "2026-08-30"
+title = "OpenArt (official remote MCP)"
+transport = "mcp"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+notes = "OAuths into the user's consumer account; accepts image URLs as reference inputs; writes into the same library the web UI displays (library-sync verified). No public REST API exists."
+source = "docs survey 2026-08-30 (aggregators)"
+
+[destination.comfyui_local]
+probed_at = "2026-08-30"
+title = "ComfyUI (user's own server)"
+transport = "http_post"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+endpoint_template = "http://{host}/upload/image"
+naming_convention = "multipart fields image=<bytes>, subfolder=setwall/<board-slug>, type=input; filenames rank-prefixed so graph order mirrors selection order"
+notes = "Verified against server.py: type defaults to 'input', collisions auto-rename, duplicates hash-deduped, no auth. There is NO folder watcher — LoadImage enumerates at object_info time, so push, don't drop."
+source = "docs survey 2026-08-30 (comfyui) (server.py source read)"
+
+[destination.runway_app]
+probed_at = "2026-08-30"
+title = "Runway web app"
+transport = "folder_drag"
+sanctioned = true
+verified = true
+tos_posture = "manual_only"
+naming_convention = "export_bundle folder; folder upload officially supported on the Assets page; refs also drag directly onto the Gen-4 References canvas"
+notes = "NO inbound API for the app: the dev API is a separate product whose /v1/uploads are EPHEMERAL (24h runway:// URIs, separate storage and credits — never reach app Assets). Import-by-URL does not exist. Only documented surfaces are used, so no bridge into the app is built."
+source = "docs survey 2026-08-30 (runway) (docs.dev.runwayml.com + help center)"
+
+[destination.runway_api]
+probed_at = "2026-08-30"
+title = "Runway dev API (URL inputs)"
+transport = "api_url"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+url_requirements = ["public_https", "hostname_not_ip", "max_url_2048", "content_type_header", "content_length_header", "head_supported", "no_redirect"]
+notes = "Image fields accept plain HTTPS URLs with these serving constraints (3XX redirects FAIL; fetches arrive with a 'RunwayML API/' user-agent). 16MB via URL; data URIs capped 5MB measured on the ENCODED form (~3.3MB binary). Our HTTP serving must satisfy every listed requirement."
+source = "docs survey 2026-08-30 (runway): https://docs.dev.runwayml.com/assets/inputs/"
+
+[destination.kling_web]
+probed_at = "2026-08-30"
+title = "Kling web app (Elements library)"
+transport = "clipboard"
+max_refs = 4
+sanctioned = false
+verified = true
+tos_posture = "manual_only"
+notes = "No import API; Elements upload is file-picker/drag only. Official DEVELOPER API (separate) is URL-based — routed via providers.toml, not here. Clipboard dealer keeps the human performing every in-app action; per-site paste acceptance UNVERIFIED."
+source = "docs survey 2026-08-30 (cn-uis)"
+
+[destination.hailuo_web]
+probed_at = "2026-08-30"
+title = "Hailuo web app (Subject Reference)"
+transport = "clipboard"
+sanctioned = false
+verified = true
+tos_posture = "manual_only"
+notes = "Same shape as kling_web: file-picker upload only; official MiniMax API (S2V-01, H3) is URL-based and belongs in providers.toml. Paste acceptance UNVERIFIED."
+source = "docs survey 2026-08-30 (cn-uis)"
+
+[destination.dreamina_web]
+probed_at = "2026-08-30"
+title = "Dreamina / Seedance web app"
+transport = "clipboard"
+sanctioned = false
+verified = true
+tos_posture = "manual_only"
+notes = "'+' multimodal reference upload (up to 9 images) is manual; official Seedance API lives on Volcengine Ark / BytePlus. Paste acceptance UNVERIFIED."
+source = "docs survey 2026-08-30 (cn-uis)"
+
+[destination.ltx_studio]
+probed_at = "2026-08-30"
+title = "LTX Studio (Elements library)"
+transport = "folder_drag"
+sanctioned = true
+verified = true
+tos_posture = "manual_only"
+notes = "Official LTX-2 API is inference-only — no project/Elements/asset endpoints; the sole unofficial wrapper is retired. Export bundle drags into Elements."
+source = "docs survey 2026-08-30 (adobe-ltx)"
+
+[destination.freepik]
+probed_at = "2026-08-30"
+title = "Freepik AI suite"
+transport = "folder_drag"
+sanctioned = true
+verified = true
+tos_posture = "hostile"
+notes = "Full-suite API exists but has NO import path. Manual bundle drag ONLY: this row never gets an automated transport and the UI operator does not run on it."
+source = "docs survey 2026-08-30 (krea-freepik)"
+
+[destination.midjourney]
+probed_at = "2026-08-30"
+title = "Midjourney (--sref / --oref URL strings)"
+transport = "url_string"
+sanctioned = true
+verified = true
+tos_posture = "clean"
+naming_convention = "--sref url::weight url::weight [--sw N]; --oref url [--ow N]. Emitted as ready-to-paste text."
+notes = "No API and upload is manual-only, so nothing is automated here. URL-string parameters are a documented feature and take our hosted URLs directly — the emission IS the integration."
+source = "docs survey 2026-08-30 (shortcuts corpus, extension-prior-art)"
+
+[destination.clipboard_dealer]
+probed_at = "2026-08-30"
+title = "System clipboard (any UI, human pastes)"
+transport = "clipboard"
+sanctioned = true
+verified = false
+tos_posture = "clean"
+notes = "Loads ranked refs onto the clipboard one at a time; the artist pastes into any drop zone. The human performs every in-app action. Per-site paste acceptance is an UNVERIFIED ASSUMPTION — verify before announcing support for a given tool. Build 05."
+source = "docs survey 2026-08-30 (extension-prior-art)"
+
+# ── Editors (docs/EDITOR_DOOR.md, 2026-09-02) ───────────────────────────
+# Both import OpenTimelineIO natively, so export_edit's .otio/.edl sidecars
+# land the edit with no plugin. verified flips to true only after a real
+# export has been opened in the app (manual check).
+
+[destination.davinci_resolve]
+probed_at = "2026-09-02"
+title = "DaVinci Resolve (OTIO / EDL timeline import)"
+transport = "folder_drag"
+sanctioned = true
+verified = false
+tos_posture = "clean"
+naming_convention = "<stem>_setwall.otio + <stem>_setwall.edl beside <stem>_setwall.mp4; File > Import > Timeline; media relinks from the same directory"
+notes = "Native OTIO import since 18.5; the EDL (CMX3600, non-drop-frame) is the fallback for older versions and carries LOC marker lines. A Workspace > Scripts Python script (ImportMedia / ImportTimelineFromFile / AddMarker) is the later door; test on Resolve Free before promising it — the external scripting bridge is reported Studio-only since 19.1."
+source = "Blackmagic scripting README v21 (X-Raym mirror); Resolve 18.5 OTIO support widely documented; not yet probed in-repo"
+
+[destination.premiere_pro]
+probed_at = "2026-09-02"
+title = "Adobe Premiere Pro (OTIO / EDL import)"
+transport = "folder_drag"
+sanctioned = true
+verified = false
+tos_posture = "clean"
+naming_convention = "same sidecars; File > Import the .otio (26.x) or the .edl; media relinks from the same directory"
+notes = "OTIO import in the app; the UXP plugin API is GA since 25.6 (importFiles, SequenceEditor insert actions, Markers, exportAsOpenTimelineIO) and is the later door — independent .ccx distribution needs no review, the Marketplace takes ~10 days and 10%."
+source = "AdobeDocs/uxp-premiere-pro changelog + class reference (GitHub source of developer.adobe.com); not yet probed in-repo"
+

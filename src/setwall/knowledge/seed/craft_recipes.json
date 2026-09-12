@@ -1,0 +1,3334 @@
+{
+ "generated": "2026-09-02",
+ "source": "distilled from practitioner tutorials (guidance = principles; specifics only in example_prompt)",
+ "recipes": [
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Core agent loop with stop_reason control",
+   "guidance": "An agent is just an LLM call loop: send messages, check the response's stop_reason, and either execute a requested tool call and loop again, or exit on end_turn. Every framework (raw SDK, Claude Agent SDK, LangGraph, CrewAI) wraps this same primitive, so understanding it directly makes any framework debuggable in minutes instead of a mystery.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "34pQVxSqjus",
+    "AvtFDLVERAM",
+    "WKNSH85qXXc",
+    "lmiRvckf7xA"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Minimal three-field tool definitions",
+   "guidance": "Give every tool exactly three fields: a short name, a description written as prompt engineering that tells the model precisely when and how to use it (not just what it does), and a strict JSON input schema. Vague descriptions produce unreliable tool selection; specific, actionable ones don't. Keep the toolset itself small too -- every extra tool adds context tokens and measurably reduces selection accuracy.",
+   "example_prompt": "description: \"Returns everything in one file on disk as text, given where it lives. Call it before editing code or settings you have not seen yet.\"",
+   "source_video_ids": [
+    "34pQVxSqjus",
+    "AvtFDLVERAM",
+    "LP5OCa20Zpg",
+    "jLM6n4mdRuA",
+    "TqC1qOfiVcQ"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Set a hard ceiling on agent turns or steps",
+   "guidance": "Default agent loops are unbounded -- a confused agent or a failing tool call can loop forever, burning tokens and time. Always set an explicit ceiling on turns or steps as a stop-loss, sized to the task's complexity, and have the agent report what it has when it hits the cap rather than silently failing.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "34pQVxSqjus",
+    "AvtFDLVERAM"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Choose agent-appropriate tasks with a built-in feedback loop",
+   "guidance": "Agents work best on tasks that have a cheap, automatic way to check the work -- passing tests for coding, precision/recall for search, a rendered screenshot for UI work. Give the agent that verification tool (unit tests, Playwright, a simulator) so it can iterate toward a correct answer instead of one-shotting blind.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "LP5OCa20Zpg",
+    "D7_ipDqhtwk",
+    "pQ6G9TQfGIA",
+    "V6OWlR099-A",
+    "FekjxvNSpyg"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Evaluator-optimizer / reflection loop",
+   "guidance": "Pair a generator with a separately-prompted critic that reviews the draft against explicit criteria and gives specific, named feedback (not \"this is wrong\" but which exact requirement failed); the generator revises and the loop repeats a small, fixed number of times, since returns diminish fast and each additional round costs an extra call, latency, and growing context.",
+   "example_prompt": "Critic persona: \"You are a senior software engineer reviewing this code -- name the exact requirement it fails to meet.\"",
+   "source_video_ids": [
+    "7Xvmya5qojE",
+    "KMmu-NEz4-o",
+    "UJQRKb6Bpq0",
+    "3711zz42uuI"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Hierarchical multi-agent delegation with isolated context",
+   "guidance": "Structure multi-agent systems as a hierarchy (a lead/orchestrator plus workers), not a peer swarm -- this is primarily a context-management technique, not a speed trick: splitting work gives each worker a clean context window, and only the finished result flows back. The prompt string is the only channel from lead to worker, so every file path, error, or decision the worker needs must be explicitly included in it, or you get duplicated or contradictory work.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "crkcsWMGa54",
+    "FekjxvNSpyg",
+    "AoDdcWXlDyg",
+    "RXOvZIn-oSA"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Orchestrator-workers for unpredictable subtask shape",
+   "guidance": "When the number or shape of subtasks can't be known ahead of time (chapters in an unread book, files to refactor, research subquestions), have an orchestrator dynamically decide the subtasks from the actual input, dispatch each to a worker (map-reduce style), and synthesize the results -- rather than hard-coding parallel branches. This centralized dispatch-and-synthesize approach gives more predictable results than letting agents coordinate peer-to-peer.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "UJQRKb6Bpq0",
+    "XCBcTGrXnmY",
+    "pWnFiAC4RGY"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Package repeated expertise as composable Agent Skills",
+   "guidance": "When you catch yourself writing the same kind of prompt repeatedly, turn it into a skill folder instead of a bespoke agent: a description that tells the model when to fire it, a short instructions playbook, and -- most of the leverage -- deterministic tools, scripts, and reference files. Keep each skill small and single-purpose so skills can call each other and a fix in one propagates everywhere it's used; keep instructions thin so the model still reasons rather than being over-constrained. The same discipline applies outside coding -- e.g. packaging a proven model/style/pacing pipeline as a reusable preset for a recurring content series.",
+   "example_prompt": "\"Look back over what I asked for this month. Which requests keep coming back often enough to deserve a saved skill?\"",
+   "source_video_ids": [
+    "CEvIs9y1uog",
+    "V6OWlR099-A",
+    "RiihUCWupSY"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Return structured errors and validate arguments before executing",
+   "guidance": "When a tool call fails (rate limit, bad args, timeout) or a call doesn't match its schema, don't let a raw stack trace or a malformed call through -- catch it and feed the model a short structured description of what went wrong, or a validation error, so its next step can be a retry, a different approach, or an honest report of the failure, and the loop keeps going.",
+   "example_prompt": "\"weather lookup timed out after 10 s -- retry once, or answer without the forecast\"",
+   "source_video_ids": [
+    "AvtFDLVERAM",
+    "HyzlYwjoXOQ"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Give the agent code and a shell instead of many bespoke tools",
+   "guidance": "A general bash-and-filesystem agent can compose existing CLIs (grep, ffmpeg, package managers), write and save reusable scripts, and fetch/analyze/synthesize data through code -- this scales to new use cases without hand-building a new narrow tool for every capability, which is why a single coding-agent scaffold increasingly replaces bespoke per-domain agents.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "TqC1qOfiVcQ",
+    "CEvIs9y1uog",
+    "WKNSH85qXXc"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "MCP: tools for actions, resources for read-only context",
+   "guidance": "When exposing capabilities to an LLM via MCP, use \"tools\" for actions with side effects (like a POST) and \"resources\" for read-only data fetches (like a GET); validate every tool's input against a schema so the model can't send malformed or hallucinated arguments through, and secure remote servers with proper authorization so only authorized users can reach sensitive tools.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "HyzlYwjoXOQ",
+    "Y4bpWRLdRoA",
+    "_veLqeCzdIQ",
+    "Zw3sfAIpeH8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Layered defense for broad-tool-access agents",
+   "guidance": "When an agent has powerful, general tools (e.g. a bash shell), don't rely on any single safeguard -- combine model-level alignment, harness-level permissioning and parsing of what a command actually does, and sandboxing (isolated network and filesystem) as independent layers, since a single exploit is much less likely to defeat all three at once (a \"Swiss cheese\" defense).",
+   "example_prompt": null,
+   "source_video_ids": [
+    "TqC1qOfiVcQ"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "agent",
+   "category": "agent",
+   "technique": "Gate risky skills and tools with invocation flags",
+   "guidance": "Mark destructive or high-stakes skills/tools as not model-invokable (only a human can trigger them) and mark pure helper sub-skills as not user-invokable (only usable as a dependency of a parent skill), so the model's autonomy is scoped to what's actually safe for it to decide on its own.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "V6OWlR099-A"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Decide workflow vs. agent by predictability of the path",
+   "guidance": "A workflow is a fixed series of model calls that code orchestrates, where the step count is known up front; an agent lets the model decide its own steps and loop until done. Default to the cheaper, more debuggable workflow when you already know the steps; reach for a full agent only when the number or shape of steps cannot be known before the run starts (for example, a fix that may touch two files or twenty).",
+   "example_prompt": null,
+   "source_video_ids": [
+    "LP5OCa20Zpg",
+    "N-lUpffLHm0",
+    "UJQRKb6Bpq0",
+    "D7_ipDqhtwk",
+    "crkcsWMGa54",
+    "lmiRvckf7xA"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Prompt chaining with a gate check",
+   "guidance": "Break a complex task into a fixed sequence of focused prompts, each taking the previous step's output as input (for example: plan, write, then tighten), and a validation gate can sit between steps. Each step gets the model's full attention, output quality is higher than one mega-prompt, and a bad step is easy to isolate and fix without rerunning everything.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "UJQRKb6Bpq0",
+    "MBTS_jC9rlA"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Treat every bad output as a signal to fix the reusable prompt",
+   "guidance": "When an agent, skill, or prompt gives an imperfect result, ask whether the mistake will recur; if so, update the instructions, examples, or edge-case handling in the persistent prompt or skill (project custom instructions, a CLAUDE.md, a skill file) rather than only fixing the one output. This is the mechanism by which performance compounds with repeated use instead of staying flat.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "MBTS_jC9rlA",
+    "V6OWlR099-A",
+    "h_K70-MkRPw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Human-in-the-loop approval gate for high-stakes actions",
+   "guidance": "Insert an explicit pause-for-approval step before any action with real-world consequences above a threshold (e.g. refunds over a dollar amount, destructive file operations), rather than letting the agent act autonomously on everything -- combine with checkpointed state so the run can resume cleanly after approval.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "FJt9aLsvwaU"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Parallelization: sectioning and voting",
+   "guidance": "Run independent subtasks concurrently to cut latency (sectioning -- e.g. separate finder agents for museums, restaurants, and concerts merged by an aggregator), or run the identical task multiple times and compare/vote on the answers to raise reliability on judgment-heavy tasks.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "UJQRKb6Bpq0",
+    "GDm_uH6VxPY"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Persistent project memory file",
+   "guidance": "Keep a short, checked-in memory file (e.g. CLAUDE.md) at the project root with common commands, architecture notes, and conventions, auto-loaded at the start of every session -- keep it short, since a bloated memory file wastes context without adding useful decisions.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "pQ6G9TQfGIA"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Plan first, clear context, then implement",
+   "guidance": "For a non-trivial build, have the agent produce and save a written plan (to a markdown file) before touching code, then clear or reset the conversation and reload just the plan for implementation -- this keeps the implementation context focused instead of carrying the exploratory back-and-forth that produced the plan.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "4Rx134HkTWw",
+    "EqcfiT6t53s"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Routing / classifier dispatch",
+   "guidance": "Use one cheap classification call to send each input to a specialised handler (for example, a help desk that sends billing questions, login problems and unusual cases to separate prompts or models), instead of one generic prompt trying to handle every case with equal quality.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "UJQRKb6Bpq0",
+    "GDm_uH6VxPY"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Think like your agent's limited context",
+   "guidance": "Before writing a system prompt or tool description, simulate the agent's actual information access (for example, one screenshot at intervals and nothing in between) to find out what context it genuinely needs -- this reframes vague prompts into ones that supply the specific facts the model is missing rather than facts you already know.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "D7_ipDqhtwk",
+    "LP5OCa20Zpg"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Checkpoint agent state for crash recovery",
+   "guidance": "Persist agent/workflow state at each step (e.g. to a lightweight database) so a crashed or interrupted run can resume from its last checkpoint instead of restarting from scratch, and so you can time-travel/debug by replaying from an earlier state.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "FJt9aLsvwaU"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "Independent verifier subagent",
+   "guidance": "After a worker completes a task, have a separate agent double-check the result in a fresh context window uninfluenced by the worker's assumptions -- this catches errors a self-review would miss, and works especially well when the result is easy to verify pass/fail against a script or checklist.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "h_K70-MkRPw",
+    "FekjxvNSpyg"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "RAG for private/domain knowledge instead of fine-tuning",
+   "guidance": "When a model lacks company- or domain-specific knowledge, retrieve relevant chunks from a private knowledge base at query time and inject them into the prompt as context, rather than retraining or fine-tuning the model -- cheaper, faster to update, and keeps proprietary data out of model weights.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "ZgTQo55sPTI"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "agent",
+   "category": "workflow",
+   "technique": "ReAct: interleave thought, action, observation",
+   "guidance": "For tasks that need multiple lookups from different sources, have the model explicitly cycle through thought (what do I need), action (call a tool or source), and observation (read the result) rather than a single retrieval pass -- this lets it combine, e.g., private and public knowledge within one reasoning loop.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "ZgTQo55sPTI",
+    "Ek8JHgZtmcI"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "claude",
+   "category": "negative",
+   "technique": "Golden rules against hallucination",
+   "guidance": "Explicitly instruct the model to say \"I don't know\" when evidence is missing, answer only when highly confident, walk through a review-then-identify-supported-then-identify-missing checklist before answering, and, for long documents, pull the relevant quotes first and answer using only those quotes. Each rule closes a different path to a confident-sounding but ungrounded answer.",
+   "example_prompt": "\"When the supplied documents do not cover the question, reply that the answer is not in them instead of guessing.\"",
+   "source_video_ids": [
+    "GcIbStTBZa0",
+    "RflBcK0oDH0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "claude",
+   "category": "structure",
+   "technique": "Few-shot examples with reasoning, not just answers",
+   "guidance": "Give a small handful of examples, each pairing the input with the reasoning that led to the label or output, not just input-to-output pairs -- the reasoning teaches a generalizable decision rule instead of inviting literal pattern-matching, and value stops adding past a handful of examples, where the extra context starts diluting attention instead of helping.",
+   "example_prompt": "Example: an auth check exists but is silently bypassed -> reasoning: any request proceeds regardless of token validity -> label: critical",
+   "source_video_ids": [
+    "FbIcU6YFrhw",
+    "AA0sqIyIJDk",
+    "MBTS_jC9rlA"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "claude",
+   "category": "structure",
+   "technique": "Structure long prompts in a consistent, predictable order",
+   "guidance": "For long, one-shot API prompts, order the content deliberately: role and context first, background material and constraints next, examples after that, then the actual request, then instructions for how to reason, and finally the desired output format and a nudge toward how the response should begin. Claude was trained to expect this kind of structure and follows it more reliably than a single paragraph mixing context, rules, and the ask together.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "AA0sqIyIJDk",
+    "GcIbStTBZa0",
+    "MBTS_jC9rlA"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "claude",
+   "category": "structure",
+   "technique": "XML tags to delimit prompt sections",
+   "guidance": "Wrap different kinds of prompt content (context, instructions, examples, output format) in named XML tags rather than one flowing paragraph -- Claude is specifically trained to parse them as structural boundaries, so it stops having to guess where context ends and instructions begin. Tag names don't need to be standardized, just consistent within a prompt.",
+   "example_prompt": "<context>...report details...</context><instructions>...analyze revenue trends, flag risks...</instructions><output>...concise, bulleted...</output>",
+   "source_video_ids": [
+    "AA0sqIyIJDk",
+    "MBTS_jC9rlA"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "claude",
+   "category": "structure",
+   "technique": "Prefill the response opening",
+   "guidance": "Start Claude's answer for it with the exact opening you want (an opening XML tag, a JSON brace) so it begins directly in the target structure instead of prefacing with \"Sure, here is...\" -- especially useful in long prompts where the model would otherwise add unneeded preamble.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "GcIbStTBZa0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "claude",
+   "category": "structure",
+   "technique": "Target few-shot examples at the model's actual failure points",
+   "guidance": "Run the same input through the model several times to find where its output drifts or is inconsistent, then write few-shot examples specifically for those ambiguous or edge-case scenarios rather than the obvious ones the model already handles correctly.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "FbIcU6YFrhw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "claude",
+   "category": "style",
+   "technique": "Role prompting to set tone and depth",
+   "guidance": "Open with a specific, expert role or identity rather than a bare instruction -- the role reshapes vocabulary, depth, and structure for the whole response, more than adding factual content would.",
+   "example_prompt": "\"Act as a veteran paediatric nurse who explains procedures to anxious parents. Describe what happens during a routine blood draw.\"",
+   "source_video_ids": [
+    "MBTS_jC9rlA",
+    "AA0sqIyIJDk",
+    "GcIbStTBZa0"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "claude",
+   "category": "workflow",
+   "technique": "Cache static reference content in the system prompt",
+   "guidance": "Put content that never changes between requests (a form's fixed structure, a style guide, reference docs) in the system prompt and enable prompt caching on it -- the model spends less time re-deriving what the content is, answers more consistently, and repeated calls get cheaper.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "AA0sqIyIJDk",
+    "TqC1qOfiVcQ",
+    "gP5iZ6DCrUI"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "claude",
+   "category": "workflow",
+   "technique": "Turn on extended thinking for multi-step or high-stakes tasks",
+   "guidance": "Enable extended/deep thinking mode when a quick first answer is likely to be wrong or shallow -- multi-step logic, financial or strategic analysis, technical problem-solving -- and leave it off for simple tasks like drafting an email, since it trades latency for materially better reasoning quality.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "MBTS_jC9rlA"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "claude",
+   "category": "workflow",
+   "technique": "Use the model to audit and fix your own prompt",
+   "guidance": "Before running a prompt for real, ask the model not to follow it but instead list every ambiguity or unclear instruction it contains -- this surfaces gaps a human author, conditioned on their own domain knowledge, won't notice. When a live response misses the mark, ask the model directly why, and how the instructions could be rephrased to prevent it next time, then fold that fix back into the prompt.",
+   "example_prompt": "\"Do not carry out the brief below. Read it as a reviewer and list every place where two readers could take it differently.\"",
+   "source_video_ids": [
+    "T9aRN5JkmL8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Choose every camera move for its emotional function; stillness is a choice",
+   "guidance": "StudioBinder's camera movement guide and Every Frame a Painting's Kurosawa essay agree: a locked-off frame conveys helplessness, moving toward a subject emphasizes internal conflict, moving away isolates, and optically unnatural moves create unease. Match the kind of movement to the scene's underlying emotion instead of adding motion for its own sake.",
+   "example_prompt": "Slow dolly-in on a boxer's face in the locker room as he realizes he will lose; harsh overhead light; the move ends in a tight close-up and holds; 6s.",
+   "source_video_ids": [
+    "IiyBo-qLDeM",
+    "doaQC-S8de8"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Follow motivated movement; never let the camera lead or seek",
+   "guidance": "Spielberg's oners and Kurosawa's fluid takes only move when a character moves, and Moviewise's rule is that the camera should follow, never 'seek' out a new subject on its own. A camera that moves without a human reason announces itself and breaks immersion.",
+   "example_prompt": "Continuous take: the guitarist stands up from the couch and walks to the window; camera rises and trails a half-step behind him, reframing to a medium as he stops; the camera moves only when he moves.",
+   "source_video_ids": [
+    "8q4X2vDRfRk",
+    "VdHsL2m0ZPU",
+    "doaQC-S8de8"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Design a long take as a chain of composed shots",
+   "guidance": "Every Frame a Painting's Spielberg rules and Moviewise's 'periodic' long take share a principle: mentally break the take into single, over-the-shoulder, insert and wide, then let actor repositioning carry you from one framing to the next so there is never a natural place to cut. Keep the outgoing subject in frame until the incoming one has entered so the audience never notices the camera.",
+   "example_prompt": "One unbroken 10s take: starts on a close-up of the DJ's hands on the deck, she turns and walks to the crowd (camera follows into a medium), a dancer enters frame right, the DJ exits left as the camera settles on the dancer in a wide.",
+   "source_video_ids": [
+    "8q4X2vDRfRk",
+    "VdHsL2m0ZPU",
+    "xeKIsQV8x40"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Limit the camera to what a physical camera could do",
+   "guidance": "Roger Avary says the AI films he respects most use a 'grammar of cinema', including chamber pieces that restrict movement to what a real camera could achieve rather than exploiting freedom from physics; Justin Hackney's advice is to keep traditional composition, lighting and storytelling grounding instead of throwing out the rulebook. Physical plausibility is what makes generated footage read as cinema.",
+   "example_prompt": "Grounded chamber scene: two people at a kitchen table, camera on a tripod at seated eye level, a single slow lateral slide of a few feet during the confession, natural window light, no impossible moves.",
+   "source_video_ids": [
+    "BxNvQ1VamhU",
+    "xjXhJcWZkDE"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Make the establishing shot carry location, mood, tone and theme at once",
+   "guidance": "StudioBinder argues the establishing shot is not second-unit filler: The Shining's ominous aerials foreshadow beauty hiding evil, Psycho's time chyron builds dread, Playtime's flat high-key wides satirize corporate sameness. Give the first frame of a place the same authorial intent as any close-up.",
+   "example_prompt": "Opening establishing shot: a lone motel on a desert highway at blue hour, its sign half-lit and buzzing, one car parked crooked, heat haze; slow approach from the road; wide, deep focus; 7s.",
+   "source_video_ids": [
+    "ivlC7vz8QGw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Name the exact camera vocabulary the model was trained on",
+   "guidance": "Yannis Ashay argues most failed generations come from vague phrases like 'cinematic camera movement'; naming the precise technical term for the move, plus its emotional intent, is what makes the model execute the language and hold character consistency. Tools like LTX Director push the same idea: explicit directing controls beat plain description.",
+   "example_prompt": "Slow dolly-in, eye level, on the singer as she realizes the room is empty; smooth, steady, 5s; shallow depth of field; warm tungsten practicals; she does not move.",
+   "source_video_ids": [
+    "X_odebazHrk",
+    "79Jl1kDK-6o"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Use the camera's travel time and confinement as suspense",
+   "guidance": "StudioBinder's Jurassic Park breakdown shows Spielberg lets the camera lag behind a walking character before revealing what he sees, because the delay itself builds anticipation, and traps Dr. Grant in a Jeep with a child so the unbroken take makes discomfort inescapable. Time-to-reveal and inability-to-escape are tools a cut would throw away.",
+   "example_prompt": "Camera trails five seconds behind a woman walking down a hospital corridor, holding on her back, then slowly drifts past her shoulder to reveal the empty bed she is staring at; no cut.",
+   "source_video_ids": [
+    "xeKIsQV8x40"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Withhold the face or key detail so the audience infers the emotion",
+   "guidance": "Lynne Ramsay frames so that a doorway or the frame line hides the eyes or the whole face, and viewers have to read emotion indirectly; Villeneuve similarly shoots characters from behind to withhold their thoughts. Subtraction makes the audience lean in; showing less is often more poetic than showing all.",
+   "example_prompt": "Close-up framed on a woman's mouth and chin only, the top of the frame cutting off her eyes, as she listens to a voicemail; kitchen window light; she swallows; 5s, static.",
+   "source_video_ids": [
+    "KjY9kf7TuUU",
+    "VoyPF49knzg"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Encode hierarchy in vertical position within the frame",
+   "guidance": "Just Write notes Bong Joon-ho stages Parasite on a literal vertical axis (uphill mansion, half-basement, full basement) so class position is readable in every composition without a word of dialogue. When a relationship is about power, place the characters at different heights and let the geography do the argument.",
+   "example_prompt": "Wide shot on a long concrete stairway at dusk: a girl in a school uniform sits on the lowest step while a man in a suit looks down from the top landing; rain begins; static camera, deep focus.",
+   "source_video_ids": [
+    "BhEgGxaeCqM"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Layer foreground, midground and background so every frame carries story",
+   "guidance": "Cundey wanted the camera to feel like a participant, so each frame in Back to the Future packs story information in three planes; StudioBinder's establishing-shot essay shows Claire Denis doing the same, placing railway workers in the foreground against a skyline to state occupation and setting at once. Compose in layers rather than isolating a subject against nothing.",
+   "example_prompt": "Establishing wide: rusted chain-link fence in the foreground, the singer sitting on a car hood in the midground, a refinery flaring against a violet dawn sky in the background; slow lateral drift; 6s.",
+   "source_video_ids": [
+    "EqTn6lfRNow",
+    "ivlC7vz8QGw"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Previsualize the camera path and hand it to the model",
+   "guidance": "For the signature move in Ancestra, which travels from a live-action close-up of the mother into her brain, McNitt built a 3D previs of the camera path with rough texture and lighting, rendered it through Veo and blended it with the practical plate. When a move matters, describe or supply its geometry rather than hoping the model invents it.",
+   "example_prompt": "Video-to-video from @previs_flythrough: follow the exact camera path of the reference, starting on a close-up of a mother's eye and traveling inward into a glowing neural landscape; keep timing identical; photoreal, warm bioluminescence.",
+   "source_video_ids": [
+    "WLDARkKs-T4"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "camera",
+   "technique": "Use longer, sustained shots for low-action character scenes",
+   "guidance": "Goddet favored longer takes over fast cutting because his quiet, character-driven scenes held up over longer generations with no visible errors, and Kevin Baillie notes that 'Here' kept its camera fixed while the story spans decades. Where nothing violent happens, a still, sustained frame is both more cinematic and more reliable to generate.",
+   "example_prompt": "Static medium shot, 10s: an elderly man with a scarred face sits by a window arranging a bouquet, small hand movements only, soft overcast light, no camera movement.",
+   "source_video_ids": [
+    "LaIZC7k4GPc",
+    "ty3qh2GKV08"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "lighting",
+   "technique": "Light from the source the audience can see",
+   "guidance": "Roger Deakins wanted the oil-lamp scenes in Jesse James to feel genuinely lit by that one flame rather than by hidden units, and Scorsese's cinematography relies on practical, motivated light for authenticity. Name the visible source in the frame and let it justify every highlight and shadow.",
+   "example_prompt": "Interior night cabin lit only by an oil lamp on the table: warm flicker on two faces, deep shadow beyond the pool of light, breath visible; static medium two-shot.",
+   "source_video_ids": [
+    "ZUg1j3NT3i4",
+    "XCLmvbe3D2A"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "lighting",
+   "technique": "Pull environment plates from generations you like so lighting stays matched",
+   "guidance": "Rather than generating background plates separately (which mismatched lighting), Goddet pulled stills from favored generations and erased the character to create a reusable environment plate, and carried a prop forward the same way; O'Neill shot actors against locked plates so on-set light matched the AI world. Derive your world from the shot, not the shot from a separate world.",
+   "example_prompt": "Use @plate_bedroom (empty room extracted from take 4, same window light and shadows) as environment reference; @lead sits on the bed reading; keep the late-afternoon light direction and warm bounce identical.",
+   "source_video_ids": [
+    "LaIZC7k4GPc",
+    "QYB9jOkBefU"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "lighting",
+   "technique": "Let darkness stand for the unknown and ration light as hope",
+   "guidance": "The Take observes that Villeneuve's frames are dominated by darkness representing what characters do not yet know, with light used sparingly to signal hope (Arrival reverses the pattern). Decide what your darkness means before you light; then let the ratio of light to shadow track how much the character understands.",
+   "example_prompt": "Night interior, almost entirely black; a single thin shaft of blue light from a cracked door falls across a woman's hands as she reaches for a photograph; the rest of the room stays unreadable.",
+   "source_video_ids": [
+    "VoyPF49knzg"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "motion",
+   "technique": "Block in depth so actor movement replaces coverage",
+   "guidance": "StudioBinder's Back to the Future breakdown shows Zemeckis and Dean Cundey layering foreground, midground and background and moving actors toward and away from the camera, so one continuous take yields four compositions without shot/reverse-shot. The transferable rule: stage the scene along the depth axis and let the actors, not cuts, change the shot size.",
+   "example_prompt": "Continuous take in a rehearsal room: bassist walks from the far wall toward the camera until she is in close-up, steps aside, revealing the drummer behind her in the midground and a glowing amp in the foreground.",
+   "source_video_ids": [
+    "EqTn6lfRNow"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "motion",
+   "technique": "Code power by who faces the camera and who walks out of frame",
+   "guidance": "Cine-mechanic's Jaws breakdown shows Spielberg giving the mayor a direct-to-camera position while Brody and Hooper stay in profile, and having Brody repeatedly walk out of frame to dramatize his avoidance; the final composition shrinks the two men into the background. Blocking alone, without a cut, can tell you who is winning.",
+   "example_prompt": "Low-angle medium of a record executive facing the camera in a sunny office while two musicians in profile plead from the edges of the frame; one of them walks out of frame mid-sentence; static camera.",
+   "source_video_ids": [
+    "Vssobl5ndWc"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "motion",
+   "technique": "Keep every layer alive: nature in the background, signature gestures up front",
+   "guidance": "Every Frame a Painting's Kurosawa essay lists five kinds of movement in nearly every shot: wind, rain, fire or smoke animating the background; crowds banding or splitting; individuals with exaggerated, repeated gestures; the camera; and the cut. Give each character a readable signature gesture and never let the background go dead.",
+   "example_prompt": "Windswept hillside, tall grass and smoke streaming left; a crowd of dancers splits apart to reveal the singer, who repeatedly cracks his neck before each verse; camera glides slowly through the parting crowd.",
+   "source_video_ids": [
+    "doaQC-S8de8"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "motion",
+   "technique": "Steer the eye inside a busy frame with speech, gaze and a moving element",
+   "guidance": "Eye-tracking on There Will Be Blood shows viewers converge on whoever speaks or wherever a character looks, which is why Paul Thomas Anderson can stage crowded long takes without cutting; Back to the Future uses a passing van or car to pull attention to the next subject. Direct attention with what moves and where people look, not with cuts.",
+   "example_prompt": "Wide shot of a crowded bar; everyone is frozen mid-conversation except the singer, who turns her head toward the door; a red-jacketed figure crosses the frame from left to right, leading the eye to the stranger who just walked in.",
+   "source_video_ids": [
+    "QxTGM1KML40",
+    "EqTn6lfRNow"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "motion",
+   "technique": "Stack simultaneous layers of movement to sell chaos and scale",
+   "guidance": "Every Frame a Painting shows that Michael Bay's 'Bayhem' is not random: camera, background elements, actor motion and expanded time all move at once, and foreground texture (dust, smoke, lamp-posts) gives the eye a scale reference. The transferable rule is that spectacle comes from layered, opposed movement, and that the same maximalism fails whenever a scene needs stillness.",
+   "example_prompt": "Low angle, slow motion: rapper strides toward camera as sparks and dust sweep left to right, trucks roll past behind him, long lens compresses the traffic, debris crossing the foreground; camera counter-rotates slowly around him.",
+   "source_video_ids": [
+    "2THVvshvq0Q"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Meaning lives between shots: juxtaposition defines the face",
+   "guidance": "Folding Ideas explains the Kuleshov effect: the same neutral expression reads as grief, hunger or tenderness depending only on the shot it is cut against, and eyeline matching makes viewers assume a character is looking at whatever comes next. Editing is the final stage of meaning, so generate reaction shots as blank canvases and let the cut supply the emotion.",
+   "example_prompt": "Shot 1: neutral close-up of a man's face, soft window light, no expression, 3s. Shot 2: an empty child's bed in a sunlit room, 3s. Shot 3: the same close-up of the man, unchanged.",
+   "source_video_ids": [
+    "Vy2Vhnqtu8I"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Assemble the edit first, then generate the connective footage it needs",
+   "guidance": "Hackney's team cut Lewis Capaldi's video from chosen images, then used frame-to-frame generation to bridge good moments, which he calls freeing because you are not limited to what was 'shot'; Avary insists editing, the arrangement of shots, is cinema's one unique element. Let the edit tell you which shots to generate, not the other way round.",
+   "example_prompt": "Frame-to-frame: start on @frame_A (singer underwater, eyes closed) and end on @frame_B (singer breaking the surface at dawn); slow ascent, bubbles, light growing warmer; 5s.",
+   "source_video_ids": [
+    "xjXhJcWZkDE",
+    "BxNvQ1VamhU"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Carry transitions on shared screen direction and diegetic sound",
+   "guidance": "Nerdwriter's Scott Pilgrim analysis shows Edgar Wright aligning eyelines, split-screen movement and a ringing bell so multiple elements travel the same direction across the cut; in the film's first act he melts locations together to mirror Scott's adrift state. Transitions are connective tissue: give each one a shared vector or sound so the cut pulls the viewer forward.",
+   "example_prompt": "Transition: the singer walks left to right out of a bedroom door as a phone rings; cut to her walking left to right into a subway car, same speed and framing, the ring becoming the train chime.",
+   "source_video_ids": [
+    "pij5lihbC6k",
+    "3FOzD4Sfgag"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Cut for continuity of emotion and information, not action",
+   "guidance": "Thomas Flight's analysis of Joe Walker's Dune edit argues the backbone of a sequence is a shared emotional and informational throughline, so shots with no literal continuity of time or space still cohere. Break action continuity only on purpose, then reuse that glitch as a motif so the audience learns it signals something metaphysical.",
+   "example_prompt": "Montage of departure: hands closing a suitcase, a dog watching from a doorway, rain on a windshield, the singer's face lit by passing streetlights; each shot 2s, slow and heavy, same blue-grey palette, no matching action between shots.",
+   "source_video_ids": [
+    "7_z-BwZeuQs"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "For music video, favor symbolic beats over plot-heavy narrative",
+   "guidance": "Hackney found narrative-driven, plot-heavy prompting became distracting on the Capaldi video and pulled back to symbolic images (being submerged as a metaphor for love) that enhance feeling; Goddet's winning film likewise kept the story deliberately simple and character-first. Images that carry an emotion outlast images that explain a story.",
+   "example_prompt": "Symbolic beat: a woman floats fully submerged in a flooded living room, furniture drifting, flowers rising past her face, soft top light from the surface; slow, weightless, no dialogue; 6s.",
+   "source_video_ids": [
+    "xjXhJcWZkDE",
+    "LaIZC7k4GPc"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Let the cut be felt: jagged edits and held beats for unease",
+   "guidance": "Thelma Schoonmaker rejects invisible editing; she and Scorsese 'slap the audience in the face' with abrupt cuts and deliberately hold shots a beat too long, because a bump the viewer notices is more truthful and more unsettling than polish. Match the cutting rhythm to the protagonist's mental state, and when a perfect take does not exist, embrace a jump cut rather than a smooth compromise.",
+   "example_prompt": "Static close-up of the singer staring at the camera in a dim bathroom; hold well past comfort, no movement, hum of fluorescent light, then a hard jump cut to the same framing with her hair now wet.",
+   "source_video_ids": [
+    "3VszXdrCi6A"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Let the music dictate the rhythm of the edit and the action",
+   "guidance": "Scorsese uses diegetic rock and source music to actively drive the cutting pace rather than sit beneath it, and Edgar Wright synchronizes physical action and sound effects to the track. For a music video this is the whole game: decide which beats get a cut, a gesture or a lighting hit before generating a single shot.",
+   "example_prompt": "Hard cut on the downbeat to a medium of the drummer; every snare hit triggers a strobe flash in the garage; on the fill, three quick cuts of sticks, cymbal and sweat; then hold a wide for the chorus.",
+   "source_video_ids": [
+    "XCLmvbe3D2A",
+    "3FOzD4Sfgag"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Match cut across dream, memory and reality",
+   "guidance": "Satoshi Kon chains dream sequences almost entirely through graphic match cuts, rewinds and object wipes so the boundary between states dissolves; Every Frame a Painting shows Paprika's opening is denser in match cuts than Inception's entire dream structure. Design adjacent shots around a shared shape or motion so the cut itself becomes the transition.",
+   "example_prompt": "Shot A ends on a close-up of a spinning vinyl record. Shot B opens on a spinning ceiling fan in a bedroom, same rotation speed and framing, then widens to reveal the singer waking up.",
+   "source_video_ids": [
+    "oz49vQwSoTE"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Show the reaction before its cause, and reveal the outcome later",
+   "guidance": "Villeneuve places reaction shots before the event that provoked them and keeps violence just outside the frame; Satoshi Kon cuts away just before an expected action and reveals the result afterwards (ellipsis). Delaying cause or outcome turns exposition into curiosity and keeps the violence in the viewer's imagination.",
+   "example_prompt": "Close-up: a mother's face goes white as an offscreen crash echoes down the hall; she does not move; hold 4s; then cut to a wide of the empty hallway with one shoe on the floor.",
+   "source_video_ids": [
+    "VoyPF49knzg",
+    "oz49vQwSoTE"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Cut on motion, then end a sequence on stillness to reset the rhythm",
+   "guidance": "Kurosawa, editing his own films, cuts in the middle of movement so the edit goes unnoticed, then closes a sequence on a still frame before cutting into new movement, giving the rhythm a clear beginning, middle and end. Plan your generated clips so each ends mid-gesture for the cut and each sequence lands on a static beat.",
+   "example_prompt": "Clip ends mid-motion: the dancer's arm sweeps across frame as she spins; next clip starts with the arm completing the sweep; final shot of the sequence: everyone frozen in place, dust settling, 3s hold.",
+   "source_video_ids": [
+    "doaQC-S8de8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Link beats with 'therefore' and 'but', never 'and then'",
+   "guidance": "Tony Zhou, reading Orson Welles' F for Fake, argues a sequence of events that merely follows in order reads as disconnected; each beat should be caused by or contradict the one before it so the audience feels momentum. When intercutting threads, borrow Hitchcock's rule and leave one thread at its peak of interest rather than exhausting it.",
+   "example_prompt": "Shot 3 of 5: BECAUSE she found the letter in shot 2, the singer bolts out of the diner into night rain; camera tracks alongside at shoulder height, neon smearing on wet asphalt, urgent energy, 5s, then cut before she reaches the car.",
+   "source_video_ids": [
+    "1GXv2C7vwX0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Rhyme images and gestures across time so the audience links them",
+   "guidance": "Ramsay's Gasman pays off a child imitating her mother with a matching gesture years later; the meaning is never stated, the viewer assembles it from two rhymed images. Plant a visual and echo it later in a new context; the echo does the storytelling.",
+   "example_prompt": "Shot A: a little girl on a porch tucks her hair behind her ear with her left hand, golden hour. Shot B (later in the video): the same woman at 30, same gesture, same framing, now under sodium streetlight.",
+   "source_video_ids": [
+    "KjY9kf7TuUU"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Use a recurring camera move as the rhythmic beat of a montage",
+   "guidance": "Jennifer Lame and Nolan built Oppenheimer's recruitment montage around one repeated camera move on each candidate, with several unresolved refusals in a row ahead of the resolution, so the repetition itself became the sequence's meter. Repeat a move to make separate encounters read as one rhythm.",
+   "example_prompt": "Montage of five auditions: each shot is a slow dolly-in on a different singer's face at the microphone, identical speed and framing, each ending as they shake their head no; the sixth ends on a nod.",
+   "source_video_ids": [
+    "zFiqCGM7n1g"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Conceal, then reveal, to reassign whose scene it is; drop the score for rawness",
+   "guidance": "Lame's Room 22 cut moves around the back of a head to hide and then expose that Oppenheimer is naked in his wife's imagination, reframing the scene as hers, with no music so nothing softens it. A late reveal can change point of view, and silence makes the reveal land harder.",
+   "example_prompt": "Camera slowly circles behind a woman's head in a hearing room; as it comes around, the room is revealed to be her memory: her husband sits across the table with another woman; no music, only the clock ticking.",
+   "source_video_ids": [
+    "zFiqCGM7n1g"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "structure",
+   "technique": "Structure time like memory, not like a plot",
+   "guidance": "Like Stories of Old explains Tarkovsky's 'sculpting in time': subjective, non-linear structure that mirrors how consciousness and memory move, with beauty colliding against harsh material reality and the long take used to deepen the viewer's felt experience of duration. When the subject is inner life, let association order the shots and let time breathe.",
+   "example_prompt": "Long slow take: rain falls inside an abandoned house, water dripping onto a wooden table with a glass of milk; a boy's reflection in a mirror; the camera drifts without hurry; muted greens and browns; 10s.",
+   "source_video_ids": [
+    "gNezdOlS-aw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Mine surprise from things entering and leaving the frame",
+   "guidance": "Edgar Wright, citing David Bordwell, treats the frame itself as the joke machine: objects or people entering and exiting, 'there and back again' gags, timed sound effects and lighting cues carry humor that dialogue in static close-ups cannot. Use the edge of the frame as a stage door whenever you want a visual punchline or a jolt.",
+   "example_prompt": "Locked-off medium shot of an empty kitchen; the drummer slides in from frame left on a rolling chair exactly on the snare hit, freezes, then slides back out; a hand reaches in from frame right to grab the cereal box.",
+   "source_video_ids": [
+    "3FOzD4Sfgag"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Author the city as a mood: rain, neon, costume and stuttered time",
+   "guidance": "Wong Kar-wai, with Christopher Doyle and William Chang, builds cities that no longer resemble their real counterparts; step-printed stuttering motion, rain, saturated neon and constricting costumes all express restlessness, yearning and the impossibility of holding onto memory. Treat every element of the environment and wardrobe as emotional weather rather than set dressing.",
+   "example_prompt": "Step-printed stutter motion, smeared neon reds and greens: a woman in a tight floral cheongsam walks through a rain-soaked Hong Kong alley at night, crowds blur past her, she alone stays sharp and slow; nostalgic film grain.",
+   "source_video_ids": [
+    "4PGKlsW7VZk"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Feed the model your own script and personal stories, not generic imagery",
+   "guidance": "Dave Clark drops his own scripts straight into prompts so the output reflects what was in his head, traces a project to a story his father told him, and reaches for a found-footage VHS aesthetic when it serves the tale. Specific, personal source material is the difference between authored footage and stock-looking AI.",
+   "example_prompt": "Found-footage VHS home video, 1994: a father films his son's first bike ride down a cracked Detroit sidewalk, tracking errors and date stamp burned in, wobbly handheld, overexposed summer light.",
+   "source_video_ids": [
+    "DCSGZIHXWeQ"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Keep color restrained, then spend it as a narrative signal",
+   "guidance": "StudioBinder's Scorsese breakdown notes his naturalistic palette lets a single ostentatious color (the pink Cadillac in Goodfellas) draw unwanted attention to a character and signal danger. Color only works as a warning if the rest of the film has earned quiet.",
+   "example_prompt": "Muted grey-brown street, overcast, desaturated crowd; a woman in a blood-red coat crosses the intersection, the only saturated color in frame; camera holds wide and static.",
+   "source_video_ids": [
+    "XCLmvbe3D2A"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Let props and set dressing carry character meaning",
+   "guidance": "Every Frame a Painting's 'In Praise of Chairs' shows a piece of furniture can extend the world (a throne), a character's psychology (Carl and Ellie's matching chairs in Up) or the dramatic situation (Fredo's limp chair undercutting him in The Godfather Part II). Choose objects that state what the dialogue never says.",
+   "example_prompt": "Medium shot: a young man sits in an oversized cracked leather armchair that swallows him, his feet not touching the floor, in a wood-panelled office; late afternoon light through blinds; slight low angle.",
+   "source_video_ids": [
+    "FfGKNJ4mldE"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Run an explicit style pass and reject the look before committing",
+   "guidance": "Miracamp's Agent One test rejected photoreal character sheets as 'too real' and redirected to a Pixar-style look via an uploaded reference before anything was animated; Kobayashi's breakthrough came from training custom looks locally. Decide the aesthetic in stills, with references, before spending generations on motion.",
+   "example_prompt": "Character sheet, stylized 3D animation look like @style_ref: a burly brown bear in an orange prison jumpsuit, expressive eyes, soft subsurface fur, three-quarter view, neutral grey backdrop; not photoreal.",
+   "source_video_ids": [
+    "QYkI3djmAJw",
+    "lqTlaAMixKE"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Finish with a film-emulation pass and a softer upscale for a filmic look",
+   "guidance": "Theoretically Media graded Dragon Blue with a film-emulation plugin for an analog feel, and Goddet deliberately chose a softer, less sharp upscaler because it looked more like film; Clark matched his processed look back to real camera fidelity. The generated image is raw negative, not the final grade.",
+   "example_prompt": "Grade: Kodak 5219 emulation, halation on highlights, slight gate weave, fine grain, lifted blacks; keep skin tones natural; do not oversharpen.",
+   "source_video_ids": [
+    "ORuSQ0Fui-A",
+    "LaIZC7k4GPc",
+    "DCSGZIHXWeQ"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "Strip away technique when the story should rest on the character",
+   "guidance": "Schoonmaker describes Scorsese wanting The Irishman shot and cut plainly, with wide shots and quick, unglamorous violence, so nothing distracted from character; Every Frame a Painting notes Bay's compulsive dynamism fails for exactly the same reason. Choose restraint when the emotion is already strong; technique should only add what the performance cannot.",
+   "example_prompt": "Plain wide shot, no camera movement, natural daylight through a window: an old man sits alone at a kitchen table and slowly folds a letter; nothing else moves; 8s.",
+   "source_video_ids": [
+    "3VszXdrCi6A",
+    "2THVvshvq0Q"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "style",
+   "technique": "A location's identity is authored, not found: dress, angle, hour and focus",
+   "guidance": "Every Frame a Painting's 'Vancouver Never Plays Itself' catalogs how set dressing, altered signage, night shooting, shallow focus and reframed angles make one city pass for another. The same levers let you commit a generated location to a specific identity so it stops drifting into 'Anywhere'.",
+   "example_prompt": "Night exterior on a rain-slick Gastown-style street, steam from a grate, a visible Vancouver street sign and SkyTrain passing overhead in the background; shallow focus on the singer under a green awning.",
+   "source_video_ids": [
+    "ojm74VGsZBU"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Build a studio bible before you write a shot list or touch the prompt box",
+   "guidance": "The Vancity Drift creator's central lesson is that characters, cars and streets drift between clips because of a planning gap, not an AI limit: lock tone, palette, character profiles and location references first. Taryn O'Neill did the same with a per-scene visual style guide so rotating freelancers stayed consistent, and Kavan Cardoza says consistency plus a fully fleshed-out story is what separates durable AI series from disposable content.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "wj_n6aliuTU",
+    "QYB9jOkBefU",
+    "ty3qh2GKV08"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Directorial intention, not one-shot prompting, is what makes AI films good",
+   "guidance": "Aronofsky's Primordial Soup films could not exist without the tools, yet he stresses they took substantial human labor and intention; Eliza McNitt, Hackney and Jamie Umpherson all describe thousands of prompts and human decisions, preferring 'made with AI' over 'made by AI'. Treat the model as a crew that generates variations; you still have to direct.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "HYjHu0EYDwQ",
+    "WLDARkKs-T4",
+    "xjXhJcWZkDE",
+    "WGhjPZHS980"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Budget for a one-in-three keep rate and ship the shot that serves the story",
+   "guidance": "Vancity Drift kept 112 of roughly 350 generations, and Robert Goddet describes his Grand Prize film as a series of compromises: a shot ships once it serves the story, without waiting for a perfect take; Theoretically Media likewise publishes per-shot cost so others can budget. Plan generations, time and money around iteration, not around a single perfect prompt.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "wj_n6aliuTU",
+    "LaIZC7k4GPc",
+    "ORuSQ0Fui-A"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Give each asset several reference angles so the model never invents unseen sides",
+   "guidance": "On Vancity Drift the steering wheel kept changing sides between shots because the model only had one view of each car; the fix was treating each hero vehicle, character variant (including a roughed-up post-fight version) and location as its own asset with several angles and a storyboard per scene. Reference from every side you will show.",
+   "example_prompt": "@car_front @car_side @car_rear: the black 1990s coupe drifts around a wet Vancouver corner at night, tire smoke, neon reflections, camera tracking low from the outside of the turn; keep right-hand headlight cracked as in references.",
+   "source_video_ids": [
+    "wj_n6aliuTU"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Hand the agent a treatment and persistent context, then direct instead of prompt",
+   "guidance": "Three Agent One tests reach the same conclusion: give the system story, characters, world and structure up front so every subsequent generation draws from the same locked context, which removes the clip-to-clip drift of prompt-by-prompt work and frees the human to make pacing, casting and tone decisions. Direct at the level of intent.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "QYkI3djmAJw",
+    "_49QUskQex0",
+    "tCqtFEKFKSY"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Lock a strong foundation image first, then animate it with named moves",
+   "guidance": "Ashay's workflow generates a definitive still of the character and environment, then applies a specific movement prompt through image-to-video, iterating with modifier words like 'smooth' or 'slow' to control timing. Separating look from motion lets you fix each independently.",
+   "example_prompt": "Image-to-video from @keyframe_01: slow 180-degree arc around the seated pianist, smooth and slow, keep face and outfit identical to the still, dust in the light beams, 6s.",
+   "source_video_ids": [
+    "X_odebazHrk"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Prompt with a fixed structure and save it as team craft",
+   "guidance": "Vancity Drift used an MCSLA formula (Model, Camera, Subject, Look, Action) and Justin Hackney's team switched to a JSON structure (action, character, scene, setting, sound) so eight or nine creators prompted consistently; Jason Zada's Secret Level treats prompt craft as a skill the team saves and builds on. A shared template beats individual genius when many hands touch one film.",
+   "example_prompt": "{\"camera\": \"slow lateral track, eye level\", \"character\": \"@lead, wet hair, black bomber\", \"action\": \"walks the length of an empty pier, stops, looks back\", \"scene\": \"foggy dawn, grey-green sea\", \"sound\": \"gulls, distant foghorn\"}",
+   "source_video_ids": [
+    "wj_n6aliuTU",
+    "xjXhJcWZkDE",
+    "m7ZiIVHHkD4"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Set a concrete deliverable and hard constraints instead of exploring endlessly",
+   "guidance": "Hackney advises choosing a real deliverable, such as an ad or a music video, over testing tools forever; the Quiet Year team credits a two-week deadline and a single-tool rule for finishing, and Billy Woodward says hard constraints rooted in personal taste are the best defense against generic output. Constraints are what turn a demo into a film.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "xjXhJcWZkDE",
+    "GQQhERpr3EE",
+    "adYy75-do3s"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "The director's job shifts to vision and taste; the craft bar only rises",
+   "guidance": "Shakun Batra says AI directing moves the role from managing crews to pure storytelling, Kobayashi and Batra compare it to Logic Pro collapsing the cost barrier while raising the bar for craft, and Billy Woodward calls this 'the age of the director/tastemaker'. Cheaper execution makes taste the scarce asset, so invest in story and reference rather than tool fluency.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "lqTlaAMixKE",
+    "adYy75-do3s",
+    "BxNvQ1VamhU"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Cast by generating faces until one 'is the person'",
+   "guidance": "Hackney describes casting the Capaldi video by generating one candidate after another until a face read as the person, then locking it with reference images plus written descriptions; McNitt trained a newborn on her own baby photos rather than use a doll or CG. Cast generated characters with the same patience as live actors, and lock the winner in every prompt.",
+   "example_prompt": "Casting round 12: 40-year-old Scottish woman, weathered kind face, grey-streaked auburn hair, small scar on chin, wool coat; neutral expression; frontal and profile; soft daylight; photoreal.",
+   "source_video_ids": [
+    "xjXhJcWZkDE",
+    "WLDARkKs-T4"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Iterate playfully and change one word at a time",
+   "guidance": "Jason Zada built a viral 1970s heist music video with no script by iterating text-to-video prompts over a holiday; his river finally froze when he swapped 'lake' for 'tundra'. When a generation misses, change a single descriptor and re-run rather than rewriting the whole prompt.",
+   "example_prompt": "1970s blaxploitation heist: three men in wide-lapel suits cross a frozen tundra river at dusk, breath steaming, grainy 16mm look, slow lateral track; (v2: 'tundra' replaces 'lake').",
+   "source_video_ids": [
+    "m7ZiIVHHkD4"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Storyboard with static placeholders before animating a single clip",
+   "guidance": "The Art Brut trailer team cut their script to a 2.5-minute runtime, built a storyboard of still placeholder images, then animated only those frames into clips; Miracamp's storyboard panels likewise fix angle and depth of field before video. Locking framing in stills is cheaper and keeps the edit coherent.",
+   "example_prompt": "Storyboard panel 7 (still): low-angle medium of the detective in a rain-soaked coat outside a gallery at night, charcoal sketches visible through the window, cold blue key with warm interior spill.",
+   "source_video_ids": [
+    "RC6R4Tqb5AA",
+    "QYkI3djmAJw"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Treat sound as the glue that holds the cut together",
+   "guidance": "Nedomansky calls audio 'the glue' of an edit, down to two-frame crossfades that hide clicks, and Scorsese layers exaggerated, unconventional effects (animal brays in Raging Bull punches) or deliberate silence for weight. Design the sound bed with the same care as the images; it is what makes disparate generated clips feel like one film.",
+   "example_prompt": "Sound: low subway rumble under the whole shot, a single exaggerated whip-crack on the slap, then total silence for two seconds before the ambient hum returns. Visual: dim apartment, two people, static medium.",
+   "source_video_ids": [
+    "i9mGSDluh9g",
+    "XCLmvbe3D2A"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Try the cut that shouldn't work, then judge it against the whole film",
+   "guidance": "Editor Vashi Nedomansky's laws include attempting juxtapositions that intuitively should fail, because they can beat the 'only' solution, and always cutting a scene with both the shot-to-shot and whole-story view in mind. Generate the unlikely alternative before settling, then check it against the tone of the entire piece.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "i9mGSDluh9g"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Treat the prompt as art direction and use the LLM to analyze the script",
+   "guidance": "The Directors Guild of Canada workshop defines a prompt as art direction given to a model, and shows LLMs pulling ranked character line-counts from a script for pitch materials. Speak to the model the way you would brief a department head, and let it do the reading before the shooting.",
+   "example_prompt": "Art direction brief: 1970s Bombay film-poster palette, hand-painted texture; hero lit by a single bare bulb; costume: cream kurta, gold chain; mood: defiant. Generate a medium close-up establishing this look.",
+   "source_video_ids": [
+    "hBS8OTr4h5E"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "director",
+   "category": "workflow",
+   "technique": "Build a modular pipeline so swapping one tool never breaks the chain",
+   "guidance": "Caleb Ward of Curious Refuge recommends node-based, procedural workflows so any model can be replaced without redoing the project, and treats voice consistency as a separate, isolatable stage; the AVIÃO tutorial shows the opposite trade-off, an all-in-one app for solo speed. Choose the pipeline shape deliberately, because models change faster than films.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7-OQUF61mhY",
+    "IhkoX5yvUmo",
+    "gyxMCquGdq4"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Keep voice stability near the middle of its range",
+   "guidance": "Keep voice stability in the middle of its range: too little makes delivery erratic and unpredictable, too much flattens it into monotone; tune by ear from the midpoint rather than defaulting to an extreme.",
+   "example_prompt": "Roughly 40-55%: below ~35% turns glitchy/unpredictable; pushed too high it flattens into a monotone, robotic read.",
+   "source_video_ids": [
+    "szPOouAWvJQ",
+    "06fsOAs82eQ"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Audition candidate voices on a test line before committing",
+   "guidance": "Generate a short line of the actual script with a few different voices before locking one in. Voice character (energetic vs. calm, accent, timbre) shapes how content lands more than any slider setting, and a mismatched voice undermines an otherwise good script.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "szPOouAWvJQ",
+    "06fsOAs82eQ",
+    "seMNwAav55c"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Match the generation model to the content's need for control vs. expressiveness",
+   "guidance": "Different text-to-speech models trade manual control for expressive range. For straightforward narration or informational content where reliability and tone control matter most, pick the model optimized for consistency; for dramatic, multi-character, or theatrical delivery, pick the model optimized for expressiveness, accepting less fine-grained control in exchange.",
+   "example_prompt": "Multilingual V2 for reliable narration/ads with maximum manual control; Eleven V3 for dramatic multi-character reads with inline emotion tags.",
+   "source_video_ids": [
+    "szPOouAWvJQ"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Push clarity/similarity toward the high end for on-brand intelligibility",
+   "guidance": "Push a clarity/similarity-style control toward the higher end of its range to keep pronunciation crisp and the voice's identity intact, which matters most for technical terms and fast-paced scripts. Pull it toward the middle only when a looser, more dynamic read is worth trading away some fidelity.",
+   "example_prompt": "Roughly 70-90%; drop toward ~50% only for a more dynamic, less rigid-sounding read at the cost of some fidelity.",
+   "source_video_ids": [
+    "szPOouAWvJQ",
+    "06fsOAs82eQ"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Write the script like spoken language, not prose",
+   "guidance": "Break narration into short sentences and generate in smaller chunks rather than pasting one long block, since a wall of text is what pushes delivery toward flat, monotone pacing. Say each line out loud before writing it, use punctuation and spacing deliberately as pacing controls, and vary how lines open so they sound conversational rather than read.",
+   "example_prompt": "A period followed by a blank line signals a longer pause; open occasional lines with casual fillers like \"so\" or \"well\" to sound conversational.",
+   "source_video_ids": [
+    "06fsOAs82eQ",
+    "szPOouAWvJQ",
+    "3sqRNdO5vls"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Choose a stability mode by how much expressive range the content needs",
+   "guidance": "When a model offers a small set of discrete stability presets instead of a continuous slider, treat them as points on the same expressiveness-vs-reliability tradeoff: one favors maximum emotion for artistic reads, one is a balanced default, and one locks in a steady, consistent delivery for when reliability matters more than color. Pick based on the take's own needs rather than habit.",
+   "example_prompt": "Eleven V3 modes: Creative (max expressiveness), Natural (balanced default), Robust (steady, consistent, less colorful).",
+   "source_video_ids": [
+    "szPOouAWvJQ"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Record varied, expressive delivery when cloning a voice",
+   "guidance": "Include questions, statements, and enthusiastic moments in the source recording rather than flat reading, because a clone can only be as expressive as the range it heard in the sample. A longer, more comprehensive source recording produces a closer, more polished clone than a short one, so choose sample length according to how much fidelity the result needs.",
+   "example_prompt": "Instant Voice Clone: ~30 seconds of audio for a quick result. Professional Voice Clone: ~30 minutes of clean audio for a near-perfect one.",
+   "source_video_ids": [
+    "06fsOAs82eQ",
+    "seMNwAav55c"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Spell out numbers as words in the script",
+   "guidance": "Writing numbers as words rather than numerals prevents the model from hesitating or mispronouncing them, a small change that noticeably smooths delivery.",
+   "example_prompt": "We shipped twenty-three updates this quarter.",
+   "source_video_ids": [
+    "szPOouAWvJQ",
+    "3sqRNdO5vls"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Voice Design: describe concrete traits, then tune adherence vs. variation",
+   "guidance": "When generating a synthetic voice from a text description, describe age, gender presentation, accent, energy, pacing, and emotional color concretely rather than in vague terms -- specificity in the description is what the model has to work with. Then use the adherence-strength control to trade fidelity for exploration: raise it for a tight, consistent, specific character, and lower it to explore more variation; set output level to a safe baseline before layering with other audio, and for a multi-character library, deliberately contrast timbre and tempo so voices stay distinguishable.",
+   "example_prompt": "Calm mid-30s narrator, warm tone, neutral accent, unhurried pacing.",
+   "source_video_ids": [
+    "seMNwAav55c",
+    "eN61HYzsVKI"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Dubbing: balance voice-match against natural cadence, and clean lines first",
+   "guidance": "A speaker-similarity control trades voice-match against naturalness and sync: pushed to the max it keeps the dub sounding most like the original speaker but can drift from native cadence and video timing; pushed near zero it sounds most natural to a native listener but resembles the original voice less -- a middle setting is usually the best balance for most content. For anything beyond a quick throwaway dub, review and trim weak or rambling source lines in an editable dubbing workspace before finalizing (recomputing the voice clone after trims), since flaws in the source delivery otherwise carry straight into the translated track.",
+   "example_prompt": "Speaker-similarity around 5-6 out of 10 as a good middle ground; use Dubbing Studio (not one-click auto-dub) to trim lines and recompute the clone.",
+   "source_video_ids": [
+    "CapfiSbuAvM",
+    "QY0wssm58xA"
+   ],
+   "confidence": 0.78
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Match inline delivery tags to a voice that can execute them",
+   "guidance": "Some TTS models read inline directive tags embedded in the text to steer delivery (emotion, style, pacing cues), but not every voice executes every tag convincingly, so pick a voice suited to the tags you plan to use and test before committing to a full script.",
+   "example_prompt": "[excited] We just hit a million downloads!",
+   "source_video_ids": [
+    "szPOouAWvJQ"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Use explicit pause markup for precise, sparing beats of silence",
+   "guidance": "An explicit pause syntax is more reliable than punctuation alone for landing an exact beat of silence. Overusing it makes speech choppy or introduces artifacts, so reserve it for pauses that really matter rather than sprinkling it throughout.",
+   "example_prompt": "Welcome back. <break time=\"0.5s\" /> Let's get started.",
+   "source_video_ids": [
+    "szPOouAWvJQ"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Approach expressiveness/intensity controls cautiously -- they destabilize fast",
+   "guidance": "A style-exaggeration or intensity control adds emotional color but destabilizes the voice quickly at high values, so start conservative and raise it in small steps while listening for artifacts, rather than maxing it out for effect.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "szPOouAWvJQ",
+    "06fsOAs82eQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "elevenlabs",
+   "category": "audio",
+   "technique": "Use punctuation and capitalization as inline delivery cues",
+   "guidance": "Standard punctuation functions as a lightweight prosody control the model reads directly: dashes read as breaths or pauses (more dashes, a bigger pause), ellipses create a hesitant, trailing-off feel (use sparingly, since it can read as anxious), and capitalizing a word or adding an exclamation mark cues raised pitch and force for emphasis.",
+   "example_prompt": "I was going to say-- actually, never mind... it's FINE.",
+   "source_video_ids": [
+    "szPOouAWvJQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "flux",
+   "category": "structure",
+   "technique": "Describe spatial relationships before stacking multiple character references",
+   "guidance": "When combining two or more character-specific model adaptations in one image, don't just invoke each one's trigger word -- describe the overall composition first and explicitly state how the characters relate spatially, then add a short description of each individually. Without an explicit spatial anchor, stacked references tend to blend into a single hybrid, mixed-up figure rather than staying distinct.",
+   "example_prompt": "TinaAI and MarkAI standing next to each other in a park. TinaAI: red hair, gray coat. MarkAI: short beard, denim jacket.",
+   "source_video_ids": [
+    "MbQv8zoNEfY"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "flux",
+   "category": "style",
+   "technique": "Dial LoRA strength within its own narrow effective range, not a generic default",
+   "guidance": "Style and detail LoRAs for a given base model often have a much narrower effective strength window than intuition suggests -- too low and the effect doesn't register at all, too high and results degrade well before reaching values that would be normal for other model families. Find that model's actual sweet spot empirically rather than assuming a standard default strength transfers.",
+   "example_prompt": "For this Flux style LoRA: below ~0.12 is too subtle to register, above ~0.16 quickly turns results grainy and faded.",
+   "source_video_ids": [
+    "JqEi82Q9Qfc"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "flux",
+   "category": "style",
+   "technique": "Respect a style-transfer model's recommended subject scale when identity matters",
+   "guidance": "Style-transfer models that blend a separate subject image and a separate style-reference image often expose a resolution setting for the subject image that directly trades off resolution against character-identity preservation. Stick near the model's recommended value when preserving the subject's likeness matters more than resolution, and only raise it if some drift in identity is acceptable.",
+   "example_prompt": "Flux USO: keep the subject-image 'scale to max dimension' setting near ~512px when identity preservation matters most.",
+   "source_video_ids": [
+    "IGSaXS-sxhc"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "flux",
+   "category": "workflow",
+   "technique": "Compose multi-character scenes visually, not purely through text description",
+   "guidance": "To place two separately-generated characters into one consistent scene with a reference-conditioned model, merge both source images together into a single combined visual reference and feed that in as image conditioning, rather than trying to describe both characters' likenesses purely in text. Visual conditioning keeps both characters' identities intact far more reliably than text description alone.",
+   "example_prompt": "Merge both source images with an image-stitch node, encode the combined image, and feed it in as a reference latent; prompt only the interaction, e.g. \"the two characters hugging each other.\"",
+   "source_video_ids": [
+    "IDGJvz-w-L8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "flux",
+   "category": "workflow",
+   "technique": "Train a small, dedicated model adaptation from a curated reference set",
+   "guidance": "Generate a character reference sheet covering multiple angles and expressions, hand-select the strongest, most consistent images from it, and train a small dedicated LoRA on that curated set. Once trained, the LoRA reproduces the character reliably across new scenes and outfits without further prompt engineering for likeness.",
+   "example_prompt": "Generate a multi-angle pose sheet (e.g. from an OpenPose-format reference), select the best 10-15 images, and train on them.",
+   "source_video_ids": [
+    "MbQv8zoNEfY"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "flux",
+   "category": "workflow",
+   "technique": "Use denoise strength to trade fidelity for creative departure",
+   "guidance": "In an image-to-image or context-model refinement step, a low denoise value preserves the original composition while adding detail and polish, while a higher value allows a much bigger departure from the source image toward a new style. Choose the value based on whether the goal is a light touch-up or a real transformation.",
+   "example_prompt": "Roughly 0.2-0.3 for a light touch-up that preserves composition; roughly 0.4-0.5 for a bigger stylistic departure.",
+   "source_video_ids": [
+    "zTXTQHRaezY",
+    "QG0xh70vTU4"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "agent",
+   "technique": "Treatment doc as the agent's system prompt",
+   "guidance": "Before generating any shots, write a treatment document defining camera rules, color rules, lighting, composition, and sound philosophy for the project, then upload it to an LLM/agent and instruct it to treat the document as its system prompt for every future request. This forces the agent to justify every shot choice against the same fixed rulebook instead of drifting stylistically between scenes.",
+   "example_prompt": "Treat the attached document as your system prompt. For every shot I ask for, state which of the 12 key parameters (film reference, shot design, lens, etc.) you applied and why.",
+   "source_video_ids": [
+    "_49QUskQex0",
+    "_939sYcdoL8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "agent",
+   "technique": "Send the assembled rough cut back to the agent for a pacing and sound critique",
+   "guidance": "After building a first edit, share it back with the same agent that holds the project's context and ask directly 'what's working, what's not.' Because the agent already knows the film's rules, it can flag specific issues like a cut held too long or sound design that breaks the established texture, functioning as a co-director rather than just a shot generator.",
+   "example_prompt": "Here is the first assembled cut. What's working? What's not?",
+   "source_video_ids": [
+    "_939sYcdoL8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "audio",
+   "technique": "Foley prompting: narrow single-element prompts, layer multiple takes",
+   "guidance": "For AI foley/SFX generation against a video clip, a specific prompt describing just one sound element and its motion gets a precise, usable result, while a broad scene description stacks multiple simultaneous layers that are harder to control individually. Generate several variations of the same effect, keep the ones that work, and layer and manually time/fade them on the timeline against the video's actual motion beats rather than expecting one generation to be a finished mix.",
+   "example_prompt": "motorbike approaching from the distance on the right, passing close, fading away to the left",
+   "source_video_ids": [
+    "M3sCi9zi2bg"
+   ],
+   "confidence": 0.78
+  },
+  {
+   "provider": "general",
+   "category": "audio",
+   "technique": "Use an isolated vocal stem for lip-sync input",
+   "guidance": "Separate the song into vocal and instrumental stems and feed only the isolated vocal track into a lip-sync tool -- it produces noticeably better mouth-shape accuracy than syncing to the full mix.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "audio",
+   "technique": "Expect generated music and SFX to render hot — pull the fader down before mixing",
+   "guidance": "First-pass AI-generated music and sound-effect layers tend to come in louder than a finished mix needs, so bring the level down and audition in context before layering additional elements or applying EQ/reverb.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "M3sCi9zi2bg"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "audio",
+   "technique": "Manually align per-speaker audio on a multi-character timeline",
+   "guidance": "When multiple characters sing at different moments (solos, group sections), lay out each character's audio clips on its own timeline track and align or trim them to match who's singing when, since automatic alignment across multiple speakers isn't yet reliable.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "camera",
+   "technique": "Anchor camera specs to a consistent, named reference, not vague style words",
+   "guidance": "Naming an actual camera body, lens, and aperture instead of vague style words gives the model a concrete, repeatable technical target. Keeping the exact same gear specification across every prompt in a project is what makes different scenes feel like they came from the same film, even when only the lighting setup changes between shots.",
+   "example_prompt": "Arri Alexa, Arri Master Anamorphic lens, 50mm, aperture f2.8, medium close-up, natural available light, golden hour.",
+   "source_video_ids": [
+    "cbJrIK2apl4"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "camera",
+   "technique": "Commit to a single camera movement per shot",
+   "guidance": "Commit to a single, motivated camera movement per shot so the model can execute it cleanly; stacking moves splits its attention and produces messy, unpredictable motion.",
+   "example_prompt": "Slow dolly-in on the detective's face as he lights a cigarette; no other camera movement in this shot.",
+   "source_video_ids": [
+    "p-90Ig7zKjU"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "camera",
+   "technique": "Build cinematic prompts from explicit, separate visual components",
+   "guidance": "Build prompts from distinct dimensions -- camera/format, lens and optics, focal length, framing and composition, lighting mood, and finish/texture -- filling each with a specific, concrete term rather than a vague adjective. Explicit, separate slots give the model unambiguous instructions instead of generic keyword soup.",
+   "example_prompt": "Full-frame cinema camera, anamorphic cine lens, f1.4, 35mm focal length, medium establishing shot, volumetric low-key lighting at night, cinematic film grain.",
+   "source_video_ids": [
+    "MSGFi4ks3n0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "camera",
+   "technique": "Specify camera angle and framing explicitly per shot",
+   "guidance": "Describe the exact camera position and shot type in each prompt (e.g. \"top-down cinematic angle,\" \"camera at eye level\") rather than leaving framing to the model's default -- this gives deliberate shot variety across a sequence instead of similar-looking coverage every time.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "camera",
+   "technique": "Generate reference stills wider than the final delivery ratio",
+   "guidance": "Even when the final deliverable will be a narrower aspect ratio, generate reference images at a wider ratio than needed. The extra-wide frame reads as more cinematic and gives better compositional options than generating natively at the final delivery ratio.",
+   "example_prompt": "Deliver at 16:9 but generate references at 21:9 (--ar 21:9).",
+   "source_video_ids": [
+    "PIAyiStv4uc"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "general",
+   "category": "lighting",
+   "technique": "Treat lighting as an emotional instruction, matched to the setting",
+   "guidance": "Treat the lighting portion of a prompt as an emotional instruction, not just an illumination note -- choose terms based on how the scene should feel. Also match the lighting scheme to the setting (a controlled, studio-style scheme for interiors, natural ambient light outdoors), and keep everything else in the prompt fixed so the lighting change alone carries the mood shift across scenes.",
+   "example_prompt": "Low-key lighting, dominant shadows, minimal fill, single practical light source for interiors; golden-hour natural light outdoors; Rembrandt-style lighting for a studio portrait look.",
+   "source_video_ids": [
+    "MSGFi4ks3n0",
+    "cbJrIK2apl4"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "lighting",
+   "technique": "Adjust lighting via reference-image edits, not just text",
+   "guidance": "To change a scene's lighting while keeping the subject and composition intact, feed the previous generated image back in as a reference and describe only the lighting or pose change, rather than re-describing the whole scene from scratch -- this preserves consistency better than a fresh text-only prompt.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "motion",
+   "technique": "Generate the motion first and add lip-sync as a second pass",
+   "guidance": "For natural body movement, generate the video motion clip first (e.g. a walk toward camera) and apply lip-sync afterward, rather than lip-syncing a static image directly -- lip-syncing a still image alone tends to leave characters mostly standing in place.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "motion",
+   "technique": "Keep generated clips short and use only the clean segment",
+   "guidance": "Longer AI video generations tend to drift in style and facial consistency partway through; generate short segments and extract just the clean opening seconds for the final cut rather than using a full longer take end to end.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "motion",
+   "technique": "Script multi-beat generations as explicit timed segments with named transitions",
+   "guidance": "For models that support multi-scene generation, specify exactly what happens within each time window and name the transition between segments, rather than describing the whole clip as one continuous action. This gives the model an explicit edit structure instead of leaving pacing and cut points to chance.",
+   "example_prompt": "0-2s: wide shot of the skater dropping in. 2-5s: hard cut to POV drone shot following the board. 5-8s: whip pan to the landing.",
+   "source_video_ids": [
+    "bTpQpwjCmhQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "negative",
+   "technique": "Test prompts against edge cases, not just the typical case",
+   "guidance": "Deliberately run a prompt against the unusual inputs real usage will produce -- empty strings, malformed data, no matches, no punctuation, typos -- instead of only the clean example you had in mind, since real traffic looks far messier than a hand-crafted test case.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "T9aRN5JkmL8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "negative",
+   "technique": "Describe the actual rendering artifacts, not the style name",
+   "guidance": "Naming a generic style word (e.g. \"risograph\") gets a generic result; describing the specific printing or rendering artifacts that make that look distinctive -- grain, ink misregistration, halftone shading -- is what actually separates a distinctive output from the same style everyone else is generating.",
+   "example_prompt": "\"linocut print look: visible carved gouge marks, uneven ink coverage, two flat colours, rough paper showing through\"",
+   "source_video_ids": [
+    "RiihUCWupSY"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "negative",
+   "technique": "Prefer positive examples over negative instructions",
+   "guidance": "Showing the model two examples of the tone, format, or quality you want is more reliable than telling it what to avoid (\"don't be salesy\") -- demonstration beats a list of don'ts because the model gets a concrete target to match instead of an open-ended space of \"not that.\"",
+   "example_prompt": null,
+   "source_video_ids": [
+    "MBTS_jC9rlA",
+    "FbIcU6YFrhw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "negative",
+   "technique": "Use explicit negative/exclusion terms to prevent style or era leakage",
+   "guidance": "Add short exclusion phrases (e.g. 'no digital elements, no modern objects') when a period or stylistic look must be protected from anachronistic details the model might otherwise insert. This is cheap insurance even when the base prompt is already strong.",
+   "example_prompt": "...no digital, no modern signage, no contemporary vehicles.",
+   "source_video_ids": [
+    "Ums8NGdAkNs",
+    "hZv1KGDHW7c",
+    "FjTxjVgnA6M"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Steer, don't just command",
+   "guidance": "A bare command (\"summarize this\") leaves the model to pick length, focus, and format on its own; steering it -- specifying role, audience, tone, length, and what to exclude -- produces a far more consistent result for the same task.",
+   "example_prompt": "\"You are a release manager. Turn the changelog below into five short bullets covering only what users will notice. Leave out internal refactors.\"",
+   "source_video_ids": [
+    "2BpCk4d2Cc0",
+    "HPJQUXjbXK8",
+    "-XivIt_5oSw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Lock character and location reference sheets before generating any shots",
+   "guidance": "Generate and select final character sheets and environment/location sheets first, and only start production shots once those are locked. Doing this up front removes the need to worry about consistency shot-by-shot later, since every subsequent prompt can reference the same locked assets.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "_49QUskQex0",
+    "_939sYcdoL8",
+    "Ums8NGdAkNs"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Script to agent-generated shot list, with continuity carryover",
+   "guidance": "Have an LLM/agent turn the finished script into a structured, scene-by-scene shot list, then edit that list by hand before generating anything. When prompting a follow-on shot, explicitly reference the prior shot and add a short instruction like 'everything should match' so lighting, lens choice, and pacing carry through automatically.",
+   "example_prompt": "He walks out of the bathroom, down the corridor, into the kitchen. Everything should match the previous shot.",
+   "source_video_ids": [
+    "_939sYcdoL8",
+    "_49QUskQex0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Turn lyrics into a scene-by-scene story breakdown first",
+   "guidance": "Before generating any visuals, feed the song's lyrics plus theme and character notes to an LLM to produce a section-by-section story or scene framework. Visuals don't need to literally match the lyrics line for line, but working from a breakdown keeps a multi-shot video cohesive instead of a string of disconnected generations.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Build production prompts from explicit ingredients, not a vague ask",
+   "guidance": "For production-grade prompts (as opposed to back-and-forth chat), include context, a specific goal, a specific output format, decomposition of big tasks into smaller ones, and worked examples together, since a single-shot API call doesn't get the chance to be corrected in a follow-up turn the way chat does.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "-XivIt_5oSw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Control randomness with temperature, top-p, and stop sequences",
+   "guidance": "Lower temperature and top-p for deterministic, fact-bound tasks; raise them for creative variety. Use stop sequences (a token, a double newline, a custom delimiter) to tell the model exactly where to stop generating instead of relying on it to guess, and generally change only one of temperature/top-p at a time.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "-XivIt_5oSw",
+    "dOxUroR57xs"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "structure",
+   "technique": "Build long-form video from many short, independently generated clips",
+   "guidance": "Instead of attempting one continuous long generation, plan a longer film as many separate short clips, generated independently and then assembled in the edit. Current video models are far more reliable at short, tightly-scoped clips than at sustaining one long continuous shot.",
+   "example_prompt": "Roughly 20-30 clips of about 8-15 seconds each ('cinematic LEGO blocks').",
+   "source_video_ids": [
+    "p-90Ig7zKjU"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Anchor image for character consistency",
+   "guidance": "Generate and lock one finalized reference image of each character before generating any scenes, then reference that same anchor image in every subsequent shot's prompt. This is what keeps a face, outfit, and silhouette consistent across a whole video instead of drifting shot to shot.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0",
+    "RiihUCWupSY"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Reusable style block pasted into every prompt",
+   "guidance": "Write one fixed block of text defining the video's aesthetic (lighting, color palette, mood, medium-specific artifacts) and paste it verbatim into every shot's prompt. This keeps a long, multi-generation project visually cohesive far more reliably than restating \"keep the style consistent\" each time.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Anchor a whole project's look to one film or director reference",
+   "guidance": "Pick a single movie or director and apply it consistently (either as a named 'movie look' setting or as a fed-in reference document/screenshots) across every shot in a project, even when scenes change location. The shared reference is what keeps disparate scenes feeling like one film instead of unrelated generations.",
+   "example_prompt": "Movie look: Blade Runner; keep camera and grading settings identical across all shots in this sequence.",
+   "source_video_ids": [
+    "cbJrIK2apl4",
+    "_939sYcdoL8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Anchor film grain and color response to a real, named film stock",
+   "guidance": "Name a specific historical film stock and the period camera it was shot on to reproduce an authentic grain structure and color palette, rather than describing grain and saturation abstractly. This reliably transfers a recognizable analog look across many separate generations.",
+   "example_prompt": "35mm Eastman Color 5251 film scan, shot on an Eclair Cameflex CM3, 1960s color grading.",
+   "source_video_ids": [
+    "Ums8NGdAkNs"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Correct character face drift with a reference-based edit pass",
+   "guidance": "When a recurring character's face gradually drifts across many separate generations, run a face-swap or correction edit that uploads both the drifted image and the original anchor face, rather than trying to fix it by re-prompting from scratch.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Add a documentary modifier to cut the overly polished AI look",
+   "guidance": "Purely fictional prompts tend to render too polished and glossy, in a way that reads as CGI. Appending a documentary-style modifier pushes the result toward a grittier, more believable, indie-film look even for scripted scenes.",
+   "example_prompt": "...documentary aesthetic and composition, handheld, naturalistic.",
+   "source_video_ids": [
+    "Ums8NGdAkNs"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "style",
+   "technique": "Avoid the 'AI sheen' by refining from a less-airbrushed reference image",
+   "guidance": "When a generated or trained character looks too polished, shiny, or photo-brushed compared to the intended realistic look, the fix starts with the original reference image — a texture-rich, imperfect source photo produces a far less artificial result than a glossy studio-style reference. Refine remaining details (hair, skin texture) using targeted image editing against a real-texture reference rather than regenerating from scratch.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "N8dVi92hobs"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Feed the actual lyric/dialogue text into the video-gen prompt",
+   "guidance": "Giving a video model only an audio reference lets it match rhythm but not which words are being said, so the mouth opens and closes on the beat without forming the words. Pasting the exact lyric or dialogue lines covering that clip's timespan into the video prompt lets the model match mouth shapes to specific words — the single biggest fix for lip sync that looks generic or wrong.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7ajVhp8qM3U"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Prompt-loop iteration",
+   "guidance": "Treat prompt-writing as a loop: write a prompt, generate output, analyze whether it met expectations, refine the prompt, and repeat. Don't expect a strong result on the first try, and keep iterating past \"good enough\" for anything that will be reused often.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "HPJQUXjbXK8",
+    "T9aRN5JkmL8",
+    "dOxUroR57xs"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Split into duration-limited clips with matched audio/lyrics/reference image",
+   "guidance": "When a video model caps clip audio length, slice the full song into segments at that limit, generate each clip with its own matching audio slice and the corresponding lyric lines, and reuse the same detailed character reference image across every clip so appearance stays consistent. When assembling in the editor, drag the full audio track until the first sung word lands on frame one of the first clip — since each clip already matches its own audio slice, getting that single starting alignment right keeps lip sync locked through the rest of the edit.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7ajVhp8qM3U",
+    "849E7Q9UtQg"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Align scene cuts to the audio's natural vocal pauses and beat transitions",
+   "guidance": "Analyze the track first to find where vocal phrases pause or the beat shifts, then set scene-transition timestamps at those points rather than arbitrary intervals, so cuts feel like they breathe with the music instead of interrupting a sung line mid-word.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "mcyaIHepFWg"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Favor slower, clearly-enunciated vocal delivery when the output needs lip sync",
+   "guidance": "Fast, densely-packed vocal delivery is much harder for a video model to read and match than a slower, clearer delivery, so choosing or prompting a slower tempo up front gives the lip-sync pass more room to land accurately.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7ajVhp8qM3U"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Generate in-between frames to bridge two established shots",
+   "guidance": "When you have a start frame and an end frame but no clear idea what happens between them, generate a grid of intermediate images bridging the two and pick the best ones to storyboard the transition, instead of guessing the missing beats from scratch.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "X1oE_vBHnt0"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Generate wide, then cherry-pick the best 'selects'",
+   "guidance": "Run many parallel generations of the same shot or reference image rather than iterating repeatedly on one prompt in hopes of a single perfect output. Because generation is cheap, treat outputs as raw coverage: pick the best frames/clips from many attempts and edit them together, the way a real production would use selects from multiple takes.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "ORuSQ0Fui-A"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Name the performance; split prompts into a global block plus segment specifics",
+   "guidance": "Naming the kind of performance directly in each segment's prompt gives the model the context it needs to generate accurate, matching motion instead of a static pose. Separately, keep one fixed block defining overall visual style and character description constant across the whole video, and vary only action, camera, and background details per segment -- this keeps a multi-shot video visually coherent without restating the full style every time.",
+   "example_prompt": "Add words like \"singing,\" \"lip-syncing,\" or \"dynamic performance\" directly in each segment's video prompt.",
+   "source_video_ids": [
+    "mcyaIHepFWg"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Read the model's actual outputs, don't assume",
+   "guidance": "Closely read what the model actually produced rather than assuming instructions like \"think step by step\" were followed as intended -- the model may satisfy such an instruction in an abstract, invisible way unless you require the reasoning to be written out in a specific place, such as inside dedicated tags.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "T9aRN5JkmL8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Audio-first tools build a song blueprint, cut scenes to it automatically",
+   "guidance": "Tools that ingest the finished track first, rather than starting from a text prompt, detect BPM, map verse/chorus sections, timestamp lyrics, and track a mood curve, then generate and cut scenes on the beat automatically — producing visuals that serve the song's actual structure instead of generic clips loosely paired with it after the fact.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "849E7Q9UtQg"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Route each shot to the model empirically strongest for that content type",
+   "guidance": "Different video-generation models have different strengths -- some tend to win on physics-heavy, high-motion action, while others tend to win on photorealistic product shots, faces, and built-in audio quality. Route a given shot to whichever model is empirically strongest for that content type rather than committing one model to an entire project.",
+   "example_prompt": "Sora for skateboarding/running/fight choreography; Veo for photorealistic product shots, faces, and audio quality.",
+   "source_video_ids": [
+    "L6sWuC4WcxE",
+    "9tAvIR_2qcI",
+    "bTpQpwjCmhQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Use JSON field-level description and edit for surgical image changes",
+   "guidance": "Instead of issuing a plain-language edit instruction (which can unintentionally alter unrelated parts of an image), first ask the model to describe only the relevant region or attribute as structured JSON, edit that one field's value, and reapply it with an explicit 'everything else stays the same' instruction. This produces far more precise, contained edits than natural-language instructions alone.",
+   "example_prompt": "Delete the text content described in the JSON below from the image. Everything else stays the same. {json}",
+   "source_video_ids": [
+    "8zrm7yq-8NE"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "general",
+   "category": "workflow",
+   "technique": "Persistent custom instructions set a required prompt structure per style",
+   "guidance": "For chat-driven image tools where the assistant writes the underlying prompt for you, set persistent custom/system instructions that specify what must be included for each style of request — e.g. always name a specific camera angle for photographic asks, always describe brushwork character for painting asks. This turns casual one-line requests into fully-specified, consistently detailed prompts without retyping the structure every time.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "RI7KXqqZ8C4"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "hailuo",
+   "category": "lighting",
+   "technique": "Named lighting setups shift mood predictably",
+   "guidance": "A model that recognizes specific lighting terminology responds to each term with a distinct, predictable emotional register -- calm from diffusion, high drama from a strong silhouette, a soft romantic glow from backlight, depth from raking side light, and so on. Naming the specific lighting setup, rather than a vague mood word, gives reliable, repeatable control over tone.",
+   "example_prompt": "silhouette lighting, elephant as a dark shape against a bright dawn sky (diffused = calm; backlit = soft rim glow; sidelighting = depth via shadows; lens flare = cinematic streaks; gel lighting = color-driven mood shift).",
+   "source_video_ids": [
+    "ZkOfuRfhOn8"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "hailuo",
+   "category": "structure",
+   "technique": "Order prompts from camera, to scene, to fine detail",
+   "guidance": "Structure prompts as camera movement and framing first, then the establishing scene (subject plus environment), then additional details like lighting, mood, and specific actions layered in last. Building the prompt in this order and adding detail incrementally makes it easy to see which element changed the output.",
+   "example_prompt": "Low angle shot, an elephant walking through the savanna at dawn, backlit with a soft golden glow, dust kicked up with each step",
+   "source_video_ids": [
+    "ZkOfuRfhOn8"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "hailuo",
+   "category": "structure",
+   "technique": "For image-to-video, skip subject description and prompt only motion",
+   "guidance": "When animating an uploaded image, Hailuo already knows the subject and scene from the image, so the prompt should focus entirely on camera movement, lighting change, and effects rather than re-describing what's already visible.",
+   "example_prompt": "camera slowly pushes in, warm golden-hour light intensifying, gentle wind moving through her hair",
+   "source_video_ids": [
+    "ZkOfuRfhOn8"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "kling",
+   "category": "camera",
+   "technique": "Name the exact camera-movement term rather than a vague descriptor",
+   "guidance": "Use precise, established film vocabulary for camera movement rather than vague phrasing like 'cinematic camera movement' -- naming the exact move, and the narrative read it's known to carry, gives far more reliable, intentional results than a generic instruction.",
+   "example_prompt": "tracking shot (follows the subject), slow pan (builds drama/anticipation), drone shot (aerial reveal), orbit shot (circles the subject for dynamic flare).",
+   "source_video_ids": [
+    "Ef0RNZqMHNw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "kling",
+   "category": "camera",
+   "technique": "Camera direction and speed carry emotional connotation -- choose deliberately",
+   "guidance": "Push/pull and vertical camera moves each carry their own emotional register (approach vs. retreat, elevation vs. diminishment), largely independent of the subject matter, and low-angle framing reads as dominance or scale. Choose the move for the feeling it should produce, not just the framing it produces, and match its speed to the intensity of that feeling.",
+   "example_prompt": "Slow dolly-in = intimacy/realization; fast dolly-in = shock/urgency; dolly-out = distance/isolation; dolly-zoom = vertigo/tension; crane up = power/scale; crane down = intimacy/diminishment; low worm's-eye tracking = subject reads massive and powerful.",
+   "source_video_ids": [
+    "X_odebazHrk"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "kling",
+   "category": "camera",
+   "technique": "Use orbit, lateral, and focus moves for reveals, and vary them across a sequence",
+   "guidance": "A full orbit works well as a showcase move for an introduction or reveal, but repeating it shot after shot stops feeling intentional and starts feeling like a tic -- vary movement type across a sequence. Lateral movement that matches a subject's own pace creates a sense of moving with them rather than observing from outside, and shifting focus between planes can redirect attention without moving the camera at all.",
+   "example_prompt": "Orbit 180 for a character intro or product reveal; slow cinematic arc as a beauty shot; parallel/side-tracking at walking speed; rack focus or reveal-from-blur to redirect attention.",
+   "source_video_ids": [
+    "X_odebazHrk"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "kling",
+   "category": "motion",
+   "technique": "Separate subject motion from camera movement",
+   "guidance": "Prompt what the subject is doing (a vivid action verb) separately from how the camera moves. Kling parses these as distinct signals, so naming both explicitly produces more dynamic, controllable results than a static subject description alone.",
+   "example_prompt": "A heron lifting off from a marsh, wings beating slowly, natural motion; camera pans to follow",
+   "source_video_ids": [
+    "Ef0RNZqMHNw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "kling",
+   "category": "negative",
+   "technique": "Don't stack multiple actions and camera moves in one prompt",
+   "guidance": "Overloading a prompt with many simultaneous actions and camera moves overwhelms the model and produces chaotic results. Pick one subject action plus one camera movement per generation for a clean, controllable outcome.",
+   "example_prompt": "A potter shaping a bowl at the wheel; camera slowly circles the wheel; soft window light",
+   "source_video_ids": [
+    "Ef0RNZqMHNw"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "kling",
+   "category": "workflow",
+   "technique": "Build a strong foundation image before animating it",
+   "guidance": "Generate a clean, well-composed still first -- correct character, environment, framing -- rather than animating a rough image. The still's composition and detail set the ceiling for the resulting video's quality, so investing in the image pays off more than trying to fix issues after animation.",
+   "example_prompt": "Export around 2K and only upscale to 4K if needed, keeping the file under the platform's upload size limit (~15MB).",
+   "source_video_ids": [
+    "X_odebazHrk",
+    "26WaK9Vl0Bg"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "kling",
+   "category": "workflow",
+   "technique": "Use start/end frame pairs to lock in a camera move text alone can't reproduce",
+   "guidance": "For a specific camera move that text alone renders inconsistently, generate a start frame showing the pre-move framing and an end frame showing the post-move framing, then feed both in alongside the movement name. Supplying the two endpoints as image conditioning locks the exact motion far more reliably than prompting from text against a single image.",
+   "example_prompt": "crane down, landing: camera descends vertically toward the subject.",
+   "source_video_ids": [
+    "X_odebazHrk"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "luma",
+   "category": "audio",
+   "technique": "Prompt audio explicitly, including exclusions for unwanted speech",
+   "guidance": "When generating audio for a Luma clip, describe the specific ambience or sound effect wanted (e.g. 'sound of distant thunder') rather than leaving it generic. If the automatic audio adds unwanted dialogue, explicitly exclude it in the audio prompt (e.g. 'no dialogue, just wind and thunder').",
+   "example_prompt": "wind howling and distant thunder rolling, no dialogue",
+   "source_video_ids": [
+    "9km2LTSZeqE"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "luma",
+   "category": "camera",
+   "technique": "Name the exact camera-movement term rather than a vague descriptor",
+   "guidance": "Precise, established film vocabulary for camera movement is read far more reliably than vague phrasing like 'cinematic camera movement' -- name the exact move for the effect and narrative read it's known to produce.",
+   "example_prompt": "dolly in/out (intimacy vs. isolation), orbit (360-degree reveal), FPV/first-person view (immersive travel or chase), tracking shot (lateral follow), dolly zoom (vertigo effect).",
+   "source_video_ids": [
+    "Su1pkSRWezc"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "luma",
+   "category": "motion",
+   "technique": "Keep image-to-video motion prompts short and focused",
+   "guidance": "For image-to-video, limit the motion prompt to just one or two specific motions rather than a long description -- the model already has the full visual from the image, so a short, focused prompt gives more controlled motion than a vague or overlong one.",
+   "example_prompt": "Roughly 10-15 words, e.g. 'hair moves gently in the wind, eyes blink slowly, soft parallax in the background.'",
+   "source_video_ids": [
+    "Su1pkSRWezc"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "luma",
+   "category": "motion",
+   "technique": "Tag a locked character reference to hold likeness across separate shots",
+   "guidance": "Upload reference images of a subject and invoke a dedicated character tag plus a scene description in the prompt to keep the same face, outfit, and identity consistent across multiple separate generations -- this avoids the identity drift that happens when each shot is prompted independently from scratch.",
+   "example_prompt": "Upload up to four reference images and write '@character wearing mountaineering gear, climbing along a snowy ridge at dawn.'",
+   "source_video_ids": [
+    "95ek6ZQ-y3g",
+    "9km2LTSZeqE"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "luma",
+   "category": "negative",
+   "technique": "State a locked camera explicitly, and exclude unwanted artifacts by name",
+   "guidance": "Video models default to adding some camera movement even when none was requested, so a genuinely still frame needs to be stated explicitly rather than assumed. Separately, naming unwanted motion or visual artifacts as exclusions reduces their occurrence in the output.",
+   "example_prompt": "static shot, camera locked, no text, no distortion.",
+   "source_video_ids": [
+    "Su1pkSRWezc"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "luma",
+   "category": "structure",
+   "technique": "Keyframe mode for precise start/end directorial control",
+   "guidance": "Supply a first frame and a last frame, and Luma generates the motion between the two, giving precise control over exactly how a clip begins and ends. Choose keyframe pairs that are visually and compositionally similar (same character, consistent lighting and angle) for a smooth transition — dissimilar pairs tend to produce an abrupt cut-like jump instead of a blend.",
+   "example_prompt": "camera pans smoothly from the front-facing view of the product to the top-facing view",
+   "source_video_ids": [
+    "-mUmJEuFh4U",
+    "95ek6ZQ-y3g",
+    "lkRhPB7oXCc",
+    "xRBdhmrWzgM"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "luma",
+   "category": "structure",
+   "technique": "Order cinematic prompts from subject to action to environment to camera to style",
+   "guidance": "Structure text-to-video prompts in a deliberate order: a specific visual subject (not a generic noun), the action or gesture, the environment (location, time of day, weather), camera framing and movement, and style keywords at the very end. This ordering consistently produces more cinematic, intentional results than a loose description.",
+   "example_prompt": "A fisherman in a yellow raincoat hauling a net onto a small boat at dawn, grey sea behind him, camera tracking sideways at deck height, soft focus on the background, photorealistic, 35mm film",
+   "source_video_ids": [
+    "Su1pkSRWezc",
+    "xRBdhmrWzgM"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "luma",
+   "category": "workflow",
+   "technique": "Extend iteratively with a fresh prompt per segment, watching for quality drift",
+   "guidance": "Grow a scene past a short base clip by extending it, writing a fresh short prompt for each new segment to steer the next beat of action. Quality and consistency hold for only a limited number of extensions before motion drift becomes noticeable, so evaluate the base clip's motion quality before spending credits extending it, and only extend the strongest take.",
+   "example_prompt": "Quality typically holds for about 3-4 extensions past the base 5-second clip.",
+   "source_video_ids": [
+    "Su1pkSRWezc",
+    "lkRhPB7oXCc"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "luma",
+   "category": "workflow",
+   "technique": "Generate the source image in a dedicated image model, then animate it",
+   "guidance": "Create a high-quality still first in a tool built for precise compositional and lighting control, then bring it into a video model for image-to-video. Input image quality directly determines output video quality, so this hybrid workflow beats starting from text alone.",
+   "example_prompt": "Generate the still in Midjourney or Ideogram, then animate it in Luma.",
+   "source_video_ids": [
+    "Su1pkSRWezc",
+    "9km2LTSZeqE"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "luma",
+   "category": "workflow",
+   "technique": "Choose adherence strength for footage edits based on what happens downstream",
+   "guidance": "A footage-editing feature that preserves original motion while changing background, appearance, or lighting typically exposes an adherence-strength control. Choose tighter adherence when a later step (like lip-syncing separate audio) needs exact structure and timing preserved, and looser adherence for freer creative reinterpretation.",
+   "example_prompt": "Luma Modify: 'strong adherence' when planning to lip-sync separate audio over the result; 'reimagine'/'flex' for looser reinterpretation.",
+   "source_video_ids": [
+    "9km2LTSZeqE"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "midjourney",
+   "category": "structure",
+   "technique": "Structure prompts around distinct visual elements, not one run-on description",
+   "guidance": "Structure prompts around distinct elements (the subject, where it is, how it is lit, a style reference, and the mood or atmosphere) rather than a single run-on description. This produces more consistent, intentional results than an unstructured sentence because each element gives the model a clear, separate instruction.",
+   "example_prompt": "Subject: an old lighthouse keeper on a gallery rail. Environment: a rocky coast in a storm. Lighting: cold dusk with one warm lamp. Style: cinematic. Mood: isolation.",
+   "source_video_ids": [
+    "802QDNMb_9M",
+    "v-5PXdabVWw"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "midjourney",
+   "category": "structure",
+   "technique": "Reuse a seed value to lock composition while varying color or subject",
+   "guidance": "Copy the seed number from a generation you like and reuse it in a new prompt via the seed parameter. The initial noise pattern -- and therefore overall composition and layout -- stays similar even as you change color or subject details, which is useful for building a coherent visual series.",
+   "example_prompt": "--seed 111122223",
+   "source_video_ids": [
+    "hZv1KGDHW7c",
+    "v-5PXdabVWw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "midjourney",
+   "category": "structure",
+   "technique": "Write complete natural-language sentences instead of comma keyword dumps",
+   "guidance": "Use clear, grammatically complete sentences rather than a flat list of comma-separated keywords. Midjourney's newer models prefer natural language and process each sentence as a distinct unit of information, which creates clearer boundaries between concepts and gives more precise control over how elements interact.",
+   "example_prompt": "An anthropomorphic cat wearing a tuxedo stands in a grand ballroom. A crystal chandelier hangs from the ceiling in the background. Painted in a soft watercolor style.",
+   "source_video_ids": [
+    "hL3m4mukGlI",
+    "iOu9EdMosQQ"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "midjourney",
+   "category": "structure",
+   "technique": "Place the key subject at the start of the prompt",
+   "guidance": "Word order affects how prominent an element becomes in the result: putting the main subject at the beginning of the prompt establishes it as the visual focus more reliably than mentioning it later, even in an otherwise identical prompt.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "hL3m4mukGlI"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "midjourney",
+   "category": "structure",
+   "technique": "Restate an ignored detail in different wording elsewhere in the prompt",
+   "guidance": "If Midjourney keeps dropping a specific detail, describe it a second time using different phrasing rather than simply repeating the exact same words, and consider moving it earlier in the prompt. This redundancy technique helps the model focus on details it would otherwise deprioritize.",
+   "example_prompt": "a mechanical parrot with gears and metal feathers, its wings made of hinged brass plates",
+   "source_video_ids": [
+    "hL3m4mukGlI"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Use --sref to lock a consistent visual aesthetic across a series",
+   "guidance": "Add the style-reference parameter (an image URL or an sref code) to apply a fixed color palette, lighting style, and medium to every generation in a set. This is the most reliable way to keep a whole series of images, or the reference frames for a video project, visually cohesive.",
+   "example_prompt": "a cat --sref https://...king-illustration.png",
+   "source_video_ids": [
+    "802QDNMb_9M",
+    "guX3ljNH4I4",
+    "CcMt5T0DiUI"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Blend multiple style references with relative weighting",
+   "guidance": "List two or more style-reference codes or images to blend their aesthetics into one new hybrid style; by default each contributes equally. Weight one more heavily than the others using the reference syntax's weighting suffix so it has proportionally more influence over the blend.",
+   "example_prompt": "--sref 118381::2 224816::1",
+   "source_video_ids": [
+    "L2HR8xxR7Ho",
+    "guX3ljNH4I4",
+    "CcMt5T0DiUI",
+    "TpgbjChi6Io"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Style-reference codes can be version-locked -- pin it to reproduce an old look",
+   "guidance": "The same style-reference code can map to a completely different look depending on which style-reference system version is currently active by default. To reproduce a look a favorite code produced under an older system, explicitly pin that older version in the prompt; without it, the same code now points to an unrelated style.",
+   "example_prompt": "--sref 4231 --sv4 pins the old SV4 system so this code reproduces its original look, instead of SV6 under newer default models.",
+   "source_video_ids": [
+    "CcMt5T0DiUI",
+    "guX3ljNH4I4",
+    "TpgbjChi6Io"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Tune output variety with a chaos/variation control",
+   "guidance": "A variation control governs how different the batch of results in one generation are from each other. Keep it low once a direction is locked in and tight, consistent iterations are wanted; raise it while still exploring options for a new subject or style.",
+   "example_prompt": "--chaos 0 to lock in a direction; --chaos 20-40 while still exploring.",
+   "source_video_ids": [
+    "802QDNMb_9M",
+    "hZv1KGDHW7c"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Tune the model's own aesthetic weight against literal prompt-following",
+   "guidance": "A stylize control determines how much of the model's own aesthetic judgment overrides literal prompt-following. Push it up for a good balance of quality and polish; pull it down for prompts that need to be taken very literally, and know that pushing it very high can start ignoring specific instructions.",
+   "example_prompt": "--stylize 250 as a good balance point (default 100, range 0-1000).",
+   "source_video_ids": [
+    "802QDNMb_9M",
+    "hZv1KGDHW7c",
+    "v-5PXdabVWw"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Use a character reference and a consistency weight to decide what carries over",
+   "guidance": "Add a character-reference image to keep a specific face and body consistent across new scenes, then tune a separate consistency-weight control to decide how much beyond the face gets locked. A high weight preserves face and outfit together, while a low weight keeps only facial identity so wardrobe and context can change freely for new scenarios.",
+   "example_prompt": "a cowboy on vacation at Disneyland, family photo --cref https://...cowboy.png --cw 0 (cw 100 = face + outfit locked; cw 0 = face only).",
+   "source_video_ids": [
+    "802QDNMb_9M",
+    "dhtCXAo86io"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Use a 'raw' style mode to reduce default aesthetic beautification",
+   "guidance": "A raw-style toggle reduces a model's default artistic beautification and makes it follow the literal prompt text more closely. This is especially useful for photographic styles, product shots, and any time the default aesthetic is fighting a specific instruction, including reference-driven prompts.",
+   "example_prompt": "--style raw",
+   "source_video_ids": [
+    "hL3m4mukGlI",
+    "hZv1KGDHW7c",
+    "tiHyS5ZSKsg"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "midjourney",
+   "category": "style",
+   "technique": "Choose a mood-board reference or a blended style reference deliberately",
+   "guidance": "A mood-board-style reference built from several images produces results that reflect the diversity of the references while staying cohesive; a single blended style reference instead averages everything into one unified look. A mood board built from many images of one consistent subject transfers style far more reliably than one built around a loose general 'vibe.'",
+   "example_prompt": null,
+   "source_video_ids": [
+    "2RD3FP5iWJY",
+    "tiHyS5ZSKsg",
+    "guX3ljNH4I4"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "midjourney",
+   "category": "workflow",
+   "technique": "Use Vary Region to fix one flawed element without regenerating the whole image",
+   "guidance": "When an upscaled image is mostly right but has one broken detail (a face, hands, or a background object), draw a selection box over just that area and prompt only what should appear there, rather than regenerating the entire composition. Select a slightly larger area than the actual flaw so the model has enough surrounding context to blend the fix in cleanly.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "802QDNMb_9M"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "midjourney",
+   "category": "workflow",
+   "technique": "Reverse-engineer a reference image's vocabulary with an image-to-text tool",
+   "guidance": "Run a reference image whose look you admire through an image-to-prompt tool to get candidate prompts that would produce something similar. This surfaces the specific vocabulary the model actually responds to for that style, which is often more useful than guessing keywords yourself.",
+   "example_prompt": "/describe",
+   "source_video_ids": [
+    "802QDNMb_9M"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "midjourney",
+   "category": "workflow",
+   "technique": "Save a recurring, complex setting as a reusable shortcut",
+   "guidance": "Save a long reference blend, test-parameter set, or any other reusable prompt fragment under a short alias, then invoke it anywhere by name. This collapses a long, easy-to-mistype setup into a couple of characters for repeated use.",
+   "example_prompt": "/prefer option set on Discord, then use --tokyomist anywhere including the website.",
+   "source_video_ids": [
+    "tiHyS5ZSKsg",
+    "L2HR8xxR7Ho",
+    "guX3ljNH4I4"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "pika",
+   "category": "camera",
+   "technique": "Use explicit camera-control flags, one movement combination per generation",
+   "guidance": "When a tool exposes explicit camera-control flags, use them directly rather than describing movement in prose, and combine only movements that belong to a single coherent gesture. Stacking multiple unrelated moves in one generation produces the same muddled result as with any other model.",
+   "example_prompt": "-camera pan right -neg noisy, bad quality, distorted (flags include pan/zoom/rotate, combinable, e.g. \"pan right and up\").",
+   "source_video_ids": [
+    "e2VEkTpOlR8"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "pika",
+   "category": "motion",
+   "technique": "Keep motion prompts short and specific",
+   "guidance": "A model's sweet spot for describing motion is often a short, focused phrase rather than a long, detailed description; overly long motion descriptions produce confused, unfocused movement, while a short, specific phrase produces sharper, more controlled motion.",
+   "example_prompt": "Roughly 5-8 words, e.g. 'slow motion, hair blowing, slight cloud movement.'",
+   "source_video_ids": [
+    "VAwmXeQ0Smg",
+    "e2VEkTpOlR8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "pika",
+   "category": "motion",
+   "technique": "Match motion intensity to image type",
+   "guidance": "Use a subtle/low motion setting for portraits and realistic scenes to avoid distortion of faces and fine detail, and reserve higher motion intensity for landscapes or abstract visuals that can tolerate more movement without breaking down.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7DrWr2x0Kuc"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "pika",
+   "category": "negative",
+   "technique": "Default to including a negative prompt",
+   "guidance": "Add a negative prompt to nearly every generation, naming the specific defects to avoid -- this single habit prevents most of the blur, distortion and artifacts that would otherwise appear.",
+   "example_prompt": "noisy, bad quality, distorted, blurry, low resolution",
+   "source_video_ids": [
+    "VAwmXeQ0Smg",
+    "e2VEkTpOlR8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "pika",
+   "category": "structure",
+   "technique": "Order prompts subject to environment to camera to style; don't skip lighting",
+   "guidance": "Write prompts in a deliberate order: subject and specific action, then environment and lighting, then camera framing and motion, then a style reference plus a negative prompt. Lighting is the single most commonly skipped element and has an outsized effect on how cinematic the result looks.",
+   "example_prompt": "A cyclist in a green jacket crossing a wet bridge at dawn, river mist below, camera easing forward with the background out of focus, cinematic, 35mm film — no distortion, no blur",
+   "source_video_ids": [
+    "VAwmXeQ0Smg"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "pika",
+   "category": "style",
+   "technique": "One-click transformation effects need a clean subject on a simple background",
+   "guidance": "A one-click physical-transformation effect applies best to a single clean subject against a plain or simple background; a busy or cluttered background reduces the sharpness and believability of the transformation.",
+   "example_prompt": "Pika Effects: explode, melt, inflate, dissolve, cake-ify, squish, crumble, crush.",
+   "source_video_ids": [
+    "VAwmXeQ0Smg"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "pika",
+   "category": "workflow",
+   "technique": "Generate short first, and extend only the strongest take",
+   "guidance": "Generate an initial short clip, evaluate its motion quality, and only extend the strongest result rather than committing to a full-length generation immediately. Running several prompt variations in parallel and picking the best one is more efficient than iterating repeatedly on a single generation.",
+   "example_prompt": "Generate around 3 seconds first; run three to four variations in parallel before extending the best one.",
+   "source_video_ids": [
+    "VAwmXeQ0Smg",
+    "7DrWr2x0Kuc"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "agent",
+   "technique": "Iterate on a character conversationally through an integrated assistant",
+   "guidance": "Rather than hand-writing and rewriting full prompts, use a conversational assistant integration to describe changes in plain language. Because the chat retains history, each iteration builds on the last without needing to restate the whole prompt.",
+   "example_prompt": "Runway's MCP integration with Claude: ask for a different ethnicity or hair style.",
+   "source_video_ids": [
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "audio",
+   "technique": "Lock face and voice together with combined references",
+   "guidance": "To keep both a character's look and voice consistent across scenes, feed the model multiple reference types together, such as a visual contact sheet plus a short prior clip of the character speaking, or alternatively an audio clip, a character-speaking-to-camera reference video, or an existing edited audio track to lip-sync to. Mixing visual and audio references also helps the model avoid mixing up voices in scenes with multiple characters.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "SWhYbZxRZCA",
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "audio",
+   "technique": "Describe voice quality in concrete, specific terms",
+   "guidance": "When generating a speaking clip, describe the voice with concrete vocal-quality language covering pitch, pacing, and texture, rather than a vague adjective. Specific descriptions reproduce more consistently across generations.",
+   "example_prompt": "an older man, warm baritone, a little breathy, unhurried, pauses before important words",
+   "source_video_ids": [
+    "SWhYbZxRZCA"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "audio",
+   "technique": "For multi-character dialogue, animate each performer separately and composite",
+   "guidance": "When a tool drives only one character's performance at a time, build a dialogue scene between two characters by recording each performance separately -- playing back the first recording through headphones while performing the second to keep timing aligned -- generating each character's clip individually, then compositing the two outputs side by side in a video editor.",
+   "example_prompt": "Runway Act-One, which drives one character at a time.",
+   "source_video_ids": [
+    "nV83708fwCM"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Pair camera moves with a subject-and-camera-action prompt",
+   "guidance": "Camera controls, and image-to-video generations generally, work far more reliably when a text prompt also describes what the subject is doing and how the camera is moving, rather than relying on sliders or the input image alone. This gives the model something to synchronize the motion to.",
+   "example_prompt": "The woman turns toward the window. The camera pushes slowly toward her face.",
+   "source_video_ids": [
+    "0buDtZKLDJ8",
+    "OLWd5O1O66s"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Scale camera-control speed to subject distance",
+   "guidance": "When a tool exposes an explicit camera-movement speed control, tune the value to how close the camera is to the subject. A speed that feels perfect on a close-up will feel far too slow on a wide landscape shot, so re-tune per shot rather than reusing one value.",
+   "example_prompt": "Gen-3 Alpha Turbo's Advanced Camera Controls (pan/tilt/dolly/rotate).",
+   "source_video_ids": [
+    "0buDtZKLDJ8"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Lock screen direction to hold the 180-degree rule across shots",
+   "guidance": "Because each generation is stateless and has no memory of prior shots, explicitly state each character's screen position and facing direction in every prompt of a sequence. This keeps the camera on one side of the action axis and stops characters from appearing to flip sides between cuts.",
+   "example_prompt": "she stands frame left, facing right; camera holds on her right profile",
+   "source_video_ids": [
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Name a specific focal length for predictable framing and compression",
+   "guidance": "Naming a focal length gives predictable control over depth of field and background compression, and reads to the model as a normal cinematographer's instruction rather than a vague style word.",
+   "example_prompt": "24mm wide, 50mm natural perspective, 85mm portrait/telephoto compression; e.g. \"85mm lens on a full-frame body, background softly out of focus.\"",
+   "source_video_ids": [
+    "d7oxhBrx4v8",
+    "Jg4Q_TAJ28M",
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Choose shot-type vocabulary deliberately for its narrative connotation",
+   "guidance": "Choose from established shot-type terms rather than vague framing language. Each term carries both a specific framing and a narrative connotation that the model responds to consistently, so the choice of shot type is itself a storytelling decision, not just a technical one.",
+   "example_prompt": "low angle (power), high angle (vulnerability), overhead, FPV, handheld, wide, close-up, macro, over-the-shoulder, tracking, establishing wide.",
+   "source_video_ids": [
+    "d7oxhBrx4v8"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Generate a coverage-angle brainstorm from a hero shot",
+   "guidance": "Feed a locked hero or reference image into a video model and ask for a burst of many short, varied angles and inserts in one generation. The clip usually isn't usable as-is, but individual frames can be extracted as fresh shot references or ideas you would not have thought of otherwise.",
+   "example_prompt": "20 unique angles, inserts, and details from this scene",
+   "source_video_ids": [
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "camera",
+   "technique": "Give a subject multiple waypoints to create purposeful blocking within one shot",
+   "guidance": "Choreograph a subject's path within a single shot by giving it multiple waypoints in the prompt, such as moving to one side of frame and then returning, rather than a single simple motion. This produces purposeful blocking instead of an aimless drift.",
+   "example_prompt": "the character walks to the left edge of frame, pauses, then turns back toward camera (Runway Gen-4).",
+   "source_video_ids": [
+    "uRkfzKYFOxc"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "lighting",
+   "technique": "An expressiveness control can silently pull style and lighting toward realism",
+   "guidance": "A facial-expressiveness control doesn't just govern how much emotion transfers -- pushed high, it can also pull a stylized or illustrated source toward photoreal rendering, overriding the original lighting and art style. Keep it low if the output needs to stay visually close to the source image's own look.",
+   "example_prompt": "Runway Act-Two's facial-expressiveness slider.",
+   "source_video_ids": [
+    "HdSEt9SlI3Y"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "lighting",
+   "technique": "Name a specific lighting technique rather than describing lighting vaguely",
+   "guidance": "Naming a specific, established lighting technique rather than describing lighting vaguely gives a distinct, recognizable look reliably tied to a mood -- texture and drama from one, separation and depth from another, and so on.",
+   "example_prompt": "diffused, silhouette, lens flare, backlighting (separation/depth), side lighting (drama/texture), gel lighting, Venetian.",
+   "source_video_ids": [
+    "d7oxhBrx4v8"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "motion",
+   "technique": "Generate overlapping motion at shot boundaries for matching action",
+   "guidance": "Deliberately include a beat of shared, overlapping movement at the start or end of adjacent shots, such as the same reach or turn continuing across the cut, so an editor has real matching action to cut on. Without that overlap, cuts read as a hiccup rather than a continuation.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "motion",
+   "technique": "Keep source movement slow and close for video-to-video",
+   "guidance": "Video-to-video tracks source footage far more reliably when movements are slow and close, such as headshots or gentle gestures, rather than fast or wide-ranging. Rapid motion causes the restyled output to break down or lose detail.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "4fAMyM20AlY"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "motion",
+   "technique": "Shoot source performance in slow motion, then speed the result back up",
+   "guidance": "Record driving or source footage at a high frame rate and slowed down, run that through Runway, then speed the finished output back up to normal frame rate afterward. This preserves fine motion detail that would otherwise blur or smear in fast action at normal speed.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "dJ7C0wzva0U"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "motion",
+   "technique": "Use clip duration as a pacing control",
+   "guidance": "If a scene's dialogue or action feels crammed and rushed, generate it as a longer clip; if it feels dull or padded, generate it shorter. The model tries to fit everything requested into whatever duration is set, so duration itself functions as a pacing dial.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "negative",
+   "technique": "Keep the driving performer's face fully visible, and pre-test compatibility",
+   "guidance": "A performance-driven animation tool needs the performer's face to stay fully visible for the entire driving clip; even briefly covering it risks the input being rejected. Because acceptance of a given character image or video can be inconsistent even for clearly humanlike faces, test a candidate before building a whole concept around it.",
+   "example_prompt": "Runway Act-One / Act-Two.",
+   "source_video_ids": [
+    "HdSEt9SlI3Y",
+    "nV83708fwCM"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "negative",
+   "technique": "Keep prompts focused; avoid run-ons, filler, and contradictions",
+   "guidance": "Avoid sentences that run on, filler words, several concepts competing at once, and modifiers that contradict each other. These dilute the model's ability to hit any single element clearly and reliably.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "yi0GtvoxwKw"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "negative",
+   "technique": "Use large, obvious props and clean backgrounds for video-to-video",
+   "guidance": "For video-to-video, use props and clothing details that are large and obvious, since small or subtle items get lost, and shoot against a clean, uncluttered background or green screen. Runway will not remove background clutter for you, so anything visible in the source stays in the output.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "4fAMyM20AlY"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "negative",
+   "technique": "Don't rely on the model to recognize held props -- animate the action instead",
+   "guidance": "Objects held in a driving performance, such as a prop weapon or tool, are often largely ignored by performance-transfer models. Put the intended action into hand and face motion rather than expecting the model to recognize or animate the prop itself.",
+   "example_prompt": "Runway Act-Two.",
+   "source_video_ids": [
+    "HdSEt9SlI3Y"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Use structure/style intensity to set how far output departs from the source",
+   "guidance": "A structure-transformation control in video-to-video determines how far the output departs from the source footage. Low values stay close to the original motion and composition, which is best for compositing and inpainting work, while high values give the model much more creative freedom.",
+   "example_prompt": "A 0-10 structure/style-intensity slider.",
+   "source_video_ids": [
+    "4fAMyM20AlY",
+    "dJ7C0wzva0U"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Build a multi-angle character sheet and fix unique attributes at the image level",
+   "guidance": "Generate one image containing several angles of the same character from a single locked reference, and use that sheet, not a single photo, as the reference for every future scene. Bake any character-specific fixed detail such as a helmet, scar, or outfit item into that reference image itself, since re-describing it in the video prompt will not reproduce it identically shot to shot.",
+   "example_prompt": "front, back, both sides, close-up, and a detail shot in one character sheet.",
+   "source_video_ids": [
+    "SWhYbZxRZCA",
+    "mFrDEmpR2gY",
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Match reference-image style to the prompt's visual language",
+   "guidance": "For image-reference-driven generation, upload clean, front-facing, evenly-lit reference images with no heavy shadows, sunglasses, or busy backgrounds, and write a prompt that describes the same visual language as the images (lighting, mood, setting). A mismatch between the reference images' style and the prompt's language is the most common cause of weak results.",
+   "example_prompt": "Runway Gen-4 References: up to three reference images; 'moody portrait of a man in a yellow raincoat on a pier in heavy mist, hard light from one side, soft background.'",
+   "source_video_ids": [
+    "5zYUNcyRcUc",
+    "lfiASPH1lvE"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Chain shots by seeding from the previous shot's last frame",
+   "guidance": "To keep a multi-shot sequence visually continuous, generate the next clip's image-to-video input from the last frame of the previous clip rather than from an unrelated reference. This is the strongest lever for shot-to-shot continuity given that each generation otherwise has no memory of the one before it.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Lock aspect ratio and duration once, project-wide",
+   "guidance": "Decide the aspect ratio and per-shot duration at the very start of a multi-shot project and keep them identical across every generation. These are hard generator parameters rather than creative choices to fix later, and a mismatch between shots is instantly visible to viewers.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Prompt formula: what it looks like plus what it is, kept focused",
+   "guidance": "Build prompts around two elements: what the subject or scene looks like (style, texture, mood) and what it literally is (subject, action). Keep the description limited to only the essential visual components; a short, focused prompt naming a few precise details often matches or beats an exhaustive, over-long one.",
+   "example_prompt": "a faded watercolour sketch of a bicycle leaning on a harbour wall",
+   "source_video_ids": [
+    "yi0GtvoxwKw",
+    "TM8hd2lnrEk",
+    "d7oxhBrx4v8"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Name and @-tag saved references for conversational reuse",
+   "guidance": "Save a reference image with a name, then call it by @name in later prompts to combine multiple named references conversationally, such as a character and a location together, instead of re-uploading and re-describing them each time.",
+   "example_prompt": "show me @character in @location",
+   "source_video_ids": [
+    "lfiASPH1lvE",
+    "5zYUNcyRcUc"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Reuse a fixed seed to reproduce or match a prior generation's look",
+   "guidance": "Copy the seed value from a generation you liked and paste it into a new prompt to get a similar composition, coherence, and style. This is useful for holding visual consistency across a set of related shots.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "d7oxhBrx4v8",
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "runway",
+   "category": "structure",
+   "technique": "Use a mood reference, not a literal one",
+   "guidance": "When using a reference image to steer a new scene's feel, choose an image that shares the vibe rather than the literal object or location being generated. A reference of the exact thing tends to make the model just recreate that reference nearly one-to-one instead of producing something new.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "TM8hd2lnrEk"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "style",
+   "technique": "Layer a style preset with short, comma-separated descriptive modifiers",
+   "guidance": "Apply a built-in style preset for a strong baseline look, then append short, comma-separated descriptive modifiers to the end of the prompt covering texture, palette, and composition. Presets and modifiers compound well together for finer stylistic control.",
+   "example_prompt": "charred edges, monochrome charcoal tones, shallow flat layout.",
+   "source_video_ids": [
+    "yi0GtvoxwKw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "style",
+   "technique": "Start from a built-in style preset, then customize with a written prompt",
+   "guidance": "Apply a built-in video-to-video style preset as a fast starting point, then write a custom descriptive prompt on top of or instead of it for a more specific, less generic look than the preset alone.",
+   "example_prompt": "3D cartoon, claymation, dramatic, glass, and puppet presets; custom prompt: 'cyberpunk, Blade Runner inspired style.'",
+   "source_video_ids": [
+    "4fAMyM20AlY"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "style",
+   "technique": "Post-process generated stills to break the too-clean AI look before animating",
+   "guidance": "Before animating a generated image, run it through basic photo editing to push it toward a photographic rather than synthetic look. This realism carries through into the animated result.",
+   "example_prompt": "A warm color shift, added grain and noise, and slightly reduced contrast with lifted shadows.",
+   "source_video_ids": [
+    "Jg4Q_TAJ28M"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Lock a character as a still image first, then animate it separately",
+   "guidance": "When an image-reference feature only produces stills, not video directly, the reliable path to a consistent character on screen is to generate a locked still image with that reference tool first, then separately turn that still into a clip with image-to-video. For a multi-shot sequence, generate all the character stills first and only then animate them one at a time to keep identity consistent across every cut.",
+   "example_prompt": "Runway References (produces stills) followed by image-to-video.",
+   "source_video_ids": [
+    "5zYUNcyRcUc"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Build a cheap animatic before generating any video",
+   "guidance": "Arrange storyboard stills on an editing timeline with rough placeholder durations and scratch audio and watch it back before generating a single clip. This catches bad pacing, jump cuts, and continuity errors while it still costs nothing to fix, since the same stills double as the first and last-frame inputs used for generation.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "qBHu0IcfW4o"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Restyle just the first frame to propagate a visual effect through a whole clip",
+   "guidance": "To apply a specific visual effect consistently across a whole clip, generate an edited version of just the first frame in an image tool, then feed the original video plus that new first frame into a first-frame-restyle tool so the model propagates the change through the rest of the motion. Keep the structure-transformation value low so the result stays close to the source performance for later compositing.",
+   "example_prompt": "Turning an arm into metal, propagated from a single edited first frame.",
+   "source_video_ids": [
+    "dJ7C0wzva0U"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Route reference images through an LLM node to auto-write the detailed prompt",
+   "guidance": "In a node-based workflow, insert a text/LLM node between reference images and the image-generation node, and ask it to combine the references into a detailed, structured prompt. An LLM-written prompt captures far more usable visual detail than most people write by hand.",
+   "example_prompt": "Gemini or Claude node: \"create a prompt that will take the mug in reference image one and place it in the cafe setting from reference image two; output to JSON.\"",
+   "source_video_ids": [
+    "0t2oOrEznkA",
+    "Jg4Q_TAJ28M"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Test at the shortest duration before committing credits to a long render",
+   "guidance": "Set generations to the shortest duration option while still refining a prompt, then switch to a longer duration only once the prompt is confirmed to work. This lets you test many more prompt variations on the same credit budget.",
+   "example_prompt": "5-second test generations let you test roughly twice as many variations on the same budget.",
+   "source_video_ids": [
+    "d7oxhBrx4v8",
+    "-Hh3W0so5Io"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Save working prompts as custom presets",
+   "guidance": "When a prompt, or a camera and style combination, produces results you like, save it as a custom preset so it can be reapplied instantly to future generations instead of being retyped or reconstructed each time.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "d7oxhBrx4v8",
+    "-Hh3W0so5Io"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "runway",
+   "category": "workflow",
+   "technique": "Branch iteratively from generated outputs to build a consistent scene tree",
+   "guidance": "Take a generated image and use it as the reference for the next prompt, then keep branching new prompts, angles, or reactions from that branch. This preserves consistent objects, characters, and environments while exploring variations, since each new generation starts from the previous validated result rather than from scratch.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "uRkfzKYFOxc"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "seedance",
+   "category": "agent",
+   "technique": "Build a reusable meta-prompt generator for multi-scene films",
+   "guidance": "Have an LLM produce a reusable prompt-generation system that takes a film's core parameters (title, concept, protagonist, total duration, per-clip length) and outputs a full timestamped shot list of production-ready prompts, with consistent character and style tokens carried across every clip for stitching into a longer narrative.",
+   "example_prompt": "One prompt per ~15-second clip.",
+   "source_video_ids": [
+    "QKwZ8kWASe4"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "seedance",
+   "category": "audio",
+   "technique": "Generate synced sound design and on-screen text within the same video generation",
+   "guidance": "Some video models can produce synced sound effects, ambient audio, and edited on-screen text/graphics within a single generation, so a well-built prompt can output a fully 'edited' ad-style clip with no post-production pass required.",
+   "example_prompt": "A well-built 15-second Seedance prompt.",
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.6
+  },
+  {
+   "provider": "seedance",
+   "category": "camera",
+   "technique": "Name the exact camera move, and anchor photorealism to real camera/lens gear",
+   "guidance": "Use precise, established camera-movement terms rather than vague phrasing -- naming the exact move gives more reliable results. For photorealism, reference real camera and lens systems, or a 'stills archive' realism cue, ideally when generating the still that becomes the video's start frame.",
+   "example_prompt": "handheld tracking, orbit shot, FPV drone dive, locked-off cinematic frame, smooth gimbal glide (luxury/hotel/fashion/sci-fi); shot on ARRI Alexa 35/65, Sony Venice, RED, IMAX, or 'stills archive' realism.",
+   "source_video_ids": [
+    "QKwZ8kWASe4"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "seedance",
+   "category": "motion",
+   "technique": "Composite multiple reference images together instead of one start frame",
+   "guidance": "Instead of a single start frame, upload multiple reference images together -- a character sheet, a location photo, a second character reference -- so the model composites all of them with contextual understanding. This produces consistent faces and correctly interacting objects even through camera cuts and transformations within one generation.",
+   "example_prompt": "Seedance Omni Reference: a specific mannequin's head recognized correctly across cuts.",
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "seedance",
+   "category": "structure",
+   "technique": "Trim generated prompts to the platform's character limit",
+   "guidance": "Text-to-video platforms often cap prompt length. If an LLM-generated shot list exceeds the limit, paste it back to the assistant and ask it to compress under the specific character count rather than manually cutting detail yourself, since the exact cap varies by platform.",
+   "example_prompt": "Seedance/Higgsfield caps prompts at roughly 3,000-4,000 characters; \"Make this prompt under 3000 characters without losing the camera directions.\"",
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "seedance",
+   "category": "structure",
+   "technique": "State explicitly whether a multi-shot prompt should cut or run continuously",
+   "guidance": "A multi-shot prompt defaults to cutting between beats at a regular interval unless told otherwise. Asking explicitly for a seamless, uninterrupted take instead locks the generation into one continuous shot that lingers on the final image rather than auto-cutting away.",
+   "example_prompt": "Default cuts every ~2 seconds; '...one unbroken take from start to finish, with no cuts and no closing title. Hold the last frame on the lighthouse beam sweeping over the water.'",
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "seedance",
+   "category": "structure",
+   "technique": "Commit to a single camera movement per shot, even within a multi-shot prompt",
+   "guidance": "Multi-shot prompts perform best when each individual shot names exactly one camera movement. Combining two movements in a single shot muddies the motion and degrades output quality, the same failure mode as stacking moves in any single-shot generation.",
+   "example_prompt": "Shot 2 (2-4s): FPV drone dive toward the rooftop, continuous one-take motion, no hard cuts.",
+   "source_video_ids": [
+    "QKwZ8kWASe4"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "seedance",
+   "category": "workflow",
+   "technique": "Use a structured LLM skill to expand a rough idea into a shot-by-shot breakdown",
+   "guidance": "Load a video-prompt-builder skill into an LLM that encodes lighting design, camera behavior, particle/atmospheric effects, character presentation, and mood into a structured template, then have it break your idea into short, timestamped shot chunks before copying only the shot list into the video tool. This produces far more detailed, VFX-literate prompts than writing them from scratch.",
+   "example_prompt": "~2-second shot chunks with timestamps, copied into Seedance.",
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "seedance",
+   "category": "workflow",
+   "technique": "Start frame from real footage for practical-to-VFX transitions",
+   "guidance": "Film real footage, freeze on the exact trigger frame (e.g. a hand touching an object), use that still as the Seedance start image, then prompt the transformation or VFX that follows; stitch the generated clip in after the real-footage cut point for a seamless live-action-to-VFX transition.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "tYJQusOS2jI"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "sora",
+   "category": "motion",
+   "technique": "Prefer text-to-video over image-to-video for dynamic, high-motion shots",
+   "guidance": "Use text-to-video rather than image-to-video whenever a shot needs real motion, since text-to-video gives the model full creative control and produces noticeably better cinematic movement. Reserve image-to-video for scenes with minimal motion, where preserving an exact likeness matters more than dynamic camera or character movement.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "Bzo22dhbEOA"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "sora",
+   "category": "structure",
+   "technique": "Build a reusable 'core prompt' with appearance, voice, and camera settings only",
+   "guidance": "Write a single detailed block describing only the character's face, outfit, voice, and preferred camera/lighting settings, deliberately excluding any pose or action. Paste this unchanged core prompt at the start of every new scene prompt, adding only the scene-specific action and dialogue, since Sora has no built-in character memory and this is what substitutes for it.",
+   "example_prompt": "[core prompt: mercenary appearance + voice + 35mm cinematic camera style] + The mercenary waits in a rail yard before dawn, checking a map.",
+   "source_video_ids": [
+    "Bzo22dhbEOA",
+    "RK-989PgFk4"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "sora",
+   "category": "workflow",
+   "technique": "Persist a character as a reusable identity reference across generations",
+   "guidance": "Create a character reference once from a short sample, then reuse that persistent reference in every later generation instead of re-describing appearance in text each time. This locks a specific look into otherwise unrelated scene prompts, and works especially well for non-human or non-IP characters where text description alone is ambiguous.",
+   "example_prompt": "Sora's character-creation endpoint: upload a short reference video, get a character ID, include it via the additional-settings character field in later prompts.",
+   "source_video_ids": [
+    "6md8M2oP2qM"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "suno",
+   "category": "negative",
+   "technique": "Use the exclude-style/negative-prompt field to set explicit boundaries",
+   "guidance": "Stating what you don't want (instruments, moods, vocal styles to avoid) in the exclude-style field is as important as stating what you do want, since leaving it blank gives the model room to make choices that change the song's character. This doesn't guarantee a perfect result, but it constrains the space of outputs.",
+   "example_prompt": "exclude: autotune, screamo vocals, trap hi-hats",
+   "source_video_ids": [
+    "fy5rvePkFI4",
+    "U6yYt51MsxM"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "suno",
+   "category": "structure",
+   "technique": "Keep lyrics and the style description in separate fields",
+   "guidance": "Use Custom/Advanced mode and write lyrics and the style prompt in their own dedicated fields instead of one blended description. In Simple mode, style words tend to bleed into the sung lyrics, which reduces control over both.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "d6IGHUCZQOI",
+    "Vt2aUrAtx2M",
+    "Rpb3-wSqceQ",
+    "quXpwDBGsts"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "suno",
+   "category": "structure",
+   "technique": "Section-tag lyrics to control the song's energy arc, not just its order",
+   "guidance": "Bracket lyrics with section labels so the model knows which lines repeat and how the song should build. Treat the structure as an energy map, not just an ordering: the opening sets mood, the pre-hook raises tension, the hook is the memorable peak, the bridge changes the air, and the ending resolves rather than being left to chance.",
+   "example_prompt": "[Verse 1]\\n...\\n[Chorus]\\n... using tags like [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro].",
+   "source_video_ids": [
+    "Vt2aUrAtx2M",
+    "fy5rvePkFI4",
+    "U6yYt51MsxM"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "suno",
+   "category": "structure",
+   "technique": "Meta-tag instrumentation per section for tighter arrangement control",
+   "guidance": "Add bracketed meta tags before each song section describing the role of drums, bass and guitar in that section, or which genre should dominate it, which gives Suno much finer arrangement control than a single genre tag applied to the whole song.",
+   "example_prompt": "[Chorus: driving four-on-the-floor drums, distorted bass, arpeggiated synth stabs]",
+   "source_video_ids": [
+    "U6yYt51MsxM",
+    "sIx3LNV51bQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Write the style field as comma-separated descriptor keywords, not sentences",
+   "guidance": "List genre, mood, main instrument, tempo, and vocal type as short comma-separated tags rather than full sentences, and avoid contradictory tags in the same prompt (like \"calm\" and \"heavy metal\") since the model defaults to whichever it prioritizes and the result gets muddled.",
+   "example_prompt": "dark intimate pop, deep bass, close female vocals, moody synths",
+   "source_video_ids": [
+    "Vt2aUrAtx2M",
+    "MLQZe9EpjBw",
+    "fy5rvePkFI4"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Define the vocal performance in detail, not just gender",
+   "guidance": "A bare \"male vocals\"/\"female vocals\" tag leaves too much undefined. Specify register (baritone/tenor), texture (raspy/soft), delivery (controlled/desperate), and whether it's solo or layered harmonies, since the voice carries the emotional read of the song and a mismatched delivery breaks the intended mood.",
+   "example_prompt": "raspy mid-range male voice, restrained delivery building to a desperate belt in the chorus",
+   "source_video_ids": [
+    "fy5rvePkFI4",
+    "quXpwDBGsts",
+    "U6yYt51MsxM"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Use Weirdness and Style Influence to trade off fidelity vs. experimentation",
+   "guidance": "Weirdness controls how conventional vs. experimental the output is (low = radio-safe structure and predictable melodies, high = unusual or chaotic results), and Style Influence controls how strictly the output follows the written style text (low = more model creative freedom, high = literal adherence). Dial both toward the low/predictable end for commercial or brand work, and higher when exploring ideas.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "Vt2aUrAtx2M",
+    "quXpwDBGsts",
+    "7RdzFOXxTHU"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "For commercial work, prompt for memorability over complexity",
+   "guidance": "For ad and brand music, include production-quality and memorability cues directly in the style prompt, and keep lyrics simple with a repeating, easily-hummed line, since short-form ad placements need instant recall over complexity.",
+   "example_prompt": "brand advertisement pop, catchy hook, radio ready, upbeat, polished production, energetic.",
+   "source_video_ids": [
+    "MLQZe9EpjBw"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Use audio-influence strength to decide how much of a reference survives",
+   "guidance": "When reinterpreting an uploaded hum or recording, a low audio-influence value lets the model reinterpret more freely, a high value stays close to the original take, and a middle setting balances keeping the original melodic/rhythmic identity while still getting a fuller, produced result.",
+   "example_prompt": "Roughly 40-60% audio influence as a balanced middle ground.",
+   "source_video_ids": [
+    "7RdzFOXxTHU"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Reverse-engineer a reference artist into a \"pseudo prompt\"",
+   "guidance": "To nail a specific sound without naming a protected artist, listen to a band or artist typical of the target style and pick three or four words describing their instrumentation and vocal delivery, then use those descriptive words as the style prompt instead of the artist's name.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "U6yYt51MsxM"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "suno",
+   "category": "style",
+   "technique": "Use parentheses in lyrics to generate backing ad-libs",
+   "guidance": "Wrapping a phrase in parentheses in the lyrics field produces a quieter, layered backup vocal echoing the main line, a fast way to add the ad-lib polish of a professionally produced vocal without manually double-tracking.",
+   "example_prompt": "This is my moment (my moment)",
+   "source_video_ids": [
+    "sIx3LNV51bQ"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "suno",
+   "category": "workflow",
+   "technique": "Build the song iteratively: instrumental first, then extend vocals by section",
+   "guidance": "Asking for a full vocal song in one shot often skips a proper intro and jumps straight to singing, so generate the instrumental alone first, then extend to add vocals starting at a chosen point. Repeat that loop per section -- generate, listen, keep the strongest take, extend from there -- to lock in the vocalist's character and steer structure and quality piece by piece instead of gambling on a whole song at once.",
+   "example_prompt": "Keep the best of the usual two takes per section before extending from it.",
+   "source_video_ids": [
+    "d6IGHUCZQOI",
+    "U6yYt51MsxM",
+    "Vt2aUrAtx2M"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "suno",
+   "category": "workflow",
+   "technique": "Generate loops with BPM/key, export fixed-tempo stems for DAW sync",
+   "guidance": "When using Suno's sound/sample generator for loops, specify BPM and key in the prompt, but don't trust the auto-detected BPM for syncing to a metronome. Instead pull the stem/MIDI export with \"fixed tempo\" rather than \"follow tempo changes\"; the fixed-tempo export lines up with the grid far more reliably.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7RdzFOXxTHU"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "veo",
+   "category": "audio",
+   "technique": "Clone a consistent voice externally instead of relying on native generation",
+   "guidance": "Because Veo's native voice generation drifts between separate clips (different pitch, accent, or tone each time), export the dialogue-only audio from a generated clip, feed it to a voice-cloning tool to create a fixed reusable voice, then run that same cloned voice through the voice changer for every subsequent clip of that character.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "N8dVi92hobs",
+    "RK-989PgFk4",
+    "tPP7D0MIOks"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "veo",
+   "category": "audio",
+   "technique": "Drive Veo narration and dialogue with quoted lines in the prompt",
+   "guidance": "Include the exact words a character should speak inside quotation marks within the prompt text, calling it out as narration or dialogue. Veo generates full audio (music, ambient sound, and speech) in the same pass, so quoted text is the direct control surface for spoken lines.",
+   "example_prompt": "...a baker unveils the giant cookie and says, \"History is being made today.\"",
+   "source_video_ids": [
+    "IjF5Uun2jrM"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "veo",
+   "category": "audio",
+   "technique": "Strip music/SFX from the prompt when planning a voice-swap in post",
+   "guidance": "Explicitly instruct 'no music and no sound effects' in the prompt so the generation contains only the spoken dialogue track. Background music or ambient sound in the source clip interferes with downstream voice-changer tools, so isolating clean dialogue up front makes the voice-swap step far more reliable.",
+   "example_prompt": "...he says, \"Hello, my name is Alec.\" No music, no sound effects.",
+   "source_video_ids": [
+    "tPP7D0MIOks"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "veo",
+   "category": "structure",
+   "technique": "Custom agent template extracts character profile + paired scenes",
+   "guidance": "Build a reusable agent/gem that, given one reference image, extracts a full character profile (face, hair, skin, build, clothing, voice option) and then, on request, produces multiple scene prompts that keep that exact profile consistent across each one. Generating scenes in pairs or sets this way keeps continuity far more reliable than writing each scene prompt independently from scratch.",
+   "example_prompt": "Give me two linked scenes for this character: she repairs a bike in the garage, then rides it out into the rain. Change the light, the framing and her lines so the second scene follows from the first.",
+   "source_video_ids": [
+    "NKmEJWuPP24"
+   ],
+   "confidence": 0.75
+  },
+  {
+   "provider": "veo",
+   "category": "structure",
+   "technique": "Ask an embedded chat assistant to expand a rough idea into a full prompt",
+   "guidance": "When unsure how to phrase a video prompt, describe the idea in plain language to the chat assistant it's embedded in and ask for a cinematic version. The assistant will typically add camera angles, lighting, pacing, and music detail that a first-draft prompt is missing, and the result can be pasted directly into the prompt field and tweaked.",
+   "example_prompt": "Gemini: \"Turn this rough idea into a full cinematic video prompt: a night-shift crew repainting a lighthouse.\"",
+   "source_video_ids": [
+    "IjF5Uun2jrM"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "wan",
+   "category": "motion",
+   "technique": "Leave ambiguous transitions unspecified, or lock direction for control",
+   "guidance": "For an action with more than one plausible path (e.g. turning clockwise vs. counterclockwise), you can omit the direction and let Wan's physical understanding choose a natural-looking path, or specify the exact direction in the prompt when the shot requires a guaranteed outcome.",
+   "example_prompt": "the young woman turns around to face the viewer",
+   "source_video_ids": [
+    "bRwzmfgnQx8"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "wan",
+   "category": "negative",
+   "technique": "Re-roll the seed before rewriting the prompt",
+   "guidance": "Wan's output is notably seed-sensitive; when a generation ignores the prompt, looks distorted, or does something unintended (like an odd extra hand gesture), keep the wording and simply change or increment the seed first — this often fixes the issue faster than reworking the prompt text.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "0CFt5GnOKAw"
+   ],
+   "confidence": 0.65
+  },
+  {
+   "provider": "wan",
+   "category": "structure",
+   "technique": "Choose correlated keyframes for smooth FLF2V interpolation",
+   "guidance": "Pick start/end images that share similar character pose, camera angle, and background. Wan FLF2V invents smooth, physically plausible in-between motion for correlated pairs, but when the two images are too dissimilar it tends to hold the start frame and then abruptly jump to the end frame, reading like a hard cut rather than a transition.",
+   "example_prompt": null,
+   "source_video_ids": [
+    "7w3QR5sEhZw",
+    "bRwzmfgnQx8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "wan",
+   "category": "structure",
+   "technique": "For image-to-video, describe only what should move -- not what's already visible",
+   "guidance": "When animating an uploaded image, skip re-describing the subject, colors, or fine details already visible in the picture. Focus the entire prompt on what should move: subject motion, camera movement, and how the environment should expand or evolve beyond the frame.",
+   "example_prompt": "Wan 2.2: 'the camera slowly pulls back as the helicopter's propellers spin with realistic motion blur, revealing more of the street below.'",
+   "source_video_ids": [
+    "CfdyO2ikv88"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "wan",
+   "category": "structure",
+   "technique": "Prompt the connecting action, not the two static images",
+   "guidance": "For first-last-frame generation, describe the action that bridges the two frames (e.g. 'takes out a GPU', 'the woman turns around to face the camera') rather than re-describing either endpoint image; both endpoints are already supplied as image conditioning, so the prompt's job is to specify what happens between them.",
+   "example_prompt": "The woman takes out a GPU from behind her back and holds it up to the camera.",
+   "source_video_ids": [
+    "bRwzmfgnQx8"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "wan",
+   "category": "structure",
+   "technique": "Scale prompt detail to the model -- more descriptive sentences, more control",
+   "guidance": "Text-to-video quality scales with prompt detail; a short phrase produces generic output, while a few detailed sentences covering the subject, its appearance, the action, the environment, and the camera movement produces noticeably better, more controlled results.",
+   "example_prompt": "Two to three sentences, e.g. 'A golden retriever wearing a yellow raincoat walks through a rainy city alley at dusk, tail wagging. The camera tracks alongside at eye level as neon reflections shimmer on the wet pavement.'",
+   "source_video_ids": [
+    "v2Eu72JVDsQ",
+    "CfdyO2ikv88"
+   ],
+   "confidence": 0.8
+  },
+  {
+   "provider": "wan",
+   "category": "workflow",
+   "technique": "Match start/end frame dimensions exactly before first-last-frame generation",
+   "guidance": "Resize both the start image and end image to identical width and height before passing them into a first-last-frame-to-video node; mismatched image dimensions break the sampling process. Choose resolution based on the hardware/quality tradeoff, keeping width and height consistent between the two frames and swapping them together for a different orientation.",
+   "example_prompt": "1280x720 for higher quality on strong hardware; 832x480 for faster, lower-VRAM generation.",
+   "source_video_ids": [
+    "7w3QR5sEhZw",
+    "vwu0KwxVNGo"
+   ],
+   "confidence": 0.85
+  },
+  {
+   "provider": "wan",
+   "category": "workflow",
+   "technique": "Chain short segments, each with its own prompt, to vary pacing over a long video",
+   "guidance": "Build extended video by generating short segments and feeding each segment's final output frame and latent back in as the next segment's starting condition, writing a distinct prompt for each segment so the pacing and shot variety change across the full, seamless sequence.",
+   "example_prompt": "~5-second segments, alternating wide shot, close-up, and pull-back; Segment 3: 'camera moves in tight on the speaker's face mid-sentence.'",
+   "source_video_ids": [
+    "0CFt5GnOKAw"
+   ],
+   "confidence": 0.7
+  },
+  {
+   "provider": "wan",
+   "category": "workflow",
+   "technique": "Render short, moderate-resolution clips, then upscale and interpolate externally",
+   "guidance": "Keep individual generations short and at a moderate resolution rather than pushing for higher resolution or longer duration directly, since longer or larger single generations increase glitching and render time. Upscale and frame-interpolate the finished clip afterward in a dedicated post-processing tool instead.",
+   "example_prompt": "~5-6 seconds at 832x480 or 960x512; upscale/interpolate in Topaz Video AI.",
+   "source_video_ids": [
+    "v2Eu72JVDsQ",
+    "CfdyO2ikv88"
+   ],
+   "confidence": 0.7
+  }
+ ]
+}

@@ -1,0 +1,342 @@
+# Community recipes as executable data.
+#
+# A recipe is a community workflow (mined from tutorials, threads, or a
+# distilled corpus) encoded so Setwall performs it for the user: typed steps
+# (deterministic | generate | judge), inputs a board can feed, and per-
+# destination emissions. The recipe RUNNER is not yet wired (see
+# docs/KNOWLEDGE_SCHEMA.md 'Deliberately NOT built'); once it is, the user
+# states intent and the tutorial's manual steps happen on their keys.
+#
+# Provenance is mandatory and confidence marks are carried from the corpus —
+# surface them in any UI ("HIGH-confidence community practice" vs
+# "contested"), same honesty rule as `verified` on provider profiles.
+#
+# Refutation over deletion: mark `refuted = true` with a note. Today's
+# constants have been refuted before; keep the history legible.
+#
+# Batch 1 provenance: docs/RECIPES_CORPUS.md (distilled corpus of 209
+# practitioner tutorials cross-checked against vendor docs, Aug 2026) merged
+# with the 2026-08-30 shortcut survey (51 shortcuts).
+
+schema_version = 1
+
+[advisory]
+# Corpus-wide working figures that outrank advertised limits. Advertised
+# reference caps run 3-4 up through claims of 50; identity degrades past
+# 3-4 refs and past TWO distinct identities in frame (three mix, four drop
+# subjects). The selection layer is the intended consumer (not yet wired);
+# a measured per-profile override will win when one exists. Scope note: these
+# guard IDENTITY consistency; they do not contradict measured per-model
+# max_images (e.g. seedance's 30) for style/mood boards with no recurring
+# subject.
+effective_k_default = 4
+max_identities_default = 2
+confidence = "high"
+source = "distilled-corpus 04 §1.3: 'reference ceilings are lower than advertised'; 'two characters work; 3+ mix'"
+
+[recipe.cast_lock]
+title = "Cast lock — character sheet from a board"
+intent = ["lock this character", "keep my character consistent", "make a character sheet"]
+gap = "character-recasting"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R1; corpus 04 §1.1; echoed by Exa-mined Kling/OpenArt tutorials"
+inputs = ["board_or_approved_image"]
+produces_block = "character"
+guards = [
+  "never feed the whole sheet as one reference — some models recreate the sheet LAYOUT",
+  "flat even light on the sheet, never glamour lighting",
+  "not for photoreal-skin-critical work — use a plain portrait instead",
+]
+steps = [
+  { kind = "judge", does = "pick the best front-facing candidate(s) from the board" },
+  { kind = "generate", does = "8-cell sheet: 4 full-body angles over 4 aligned face crops, plain background, one fixed light, suppression clause against grid lines/labels, 2K (4K if cropping)", model_hint = "fal/nano_banana_pro_edit" },
+  { kind = "deterministic", does = "upscale 2x, crop panels to per-angle files named by angle, separate face crops; store as library assets under the character" },
+]
+
+[recipe.angle_harvest]
+title = "Angle harvest — turnaround from one still via video"
+intent = ["get more angles of this character", "angle-matched first frame"]
+gap = "character-recasting"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R2; corpus 04 §1.2 (angle-matched first frames MED)"
+inputs = ["single_best_still"]
+guards = [
+  "harvest EARLY frames — identity drifts within the clip",
+  "slow rotation only; fast rotation warps the face",
+]
+steps = [
+  { kind = "generate", does = "i2v with minimal motion prompt: slow orbit or subject turns slowly in place; longest affordable duration" },
+  { kind = "deterministic", does = "ffmpeg frame extraction; blur/deform filter (Laplacian variance threshold); crop + upscale survivors into per-angle assets" },
+  { kind = "judge", does = "for a camera-moving shot: pick the turnaround frame whose angle matches the intended shot, composite into the location plate as first frame", confidence = "med" },
+]
+
+[recipe.ordered_refs]
+title = "Indexed references — ordered refs with stated roles"
+intent = ["generate from these references", "use my board to steer this shot"]
+gap = "per-model-dialects"
+# Ordering itself is shipped (first-class output); the role-stated scaffold
+# EMITTER this recipe describes is not built yet — hence close, not shipped.
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R3; corpus 04 §1.3; per-destination shapes from the 2026-08-30 shortcut survey"
+inputs = ["selection"]
+guards = [
+  "positional language beats names when two subjects share a frame",
+  "tie every character to a place AND an action or identities mix",
+  "anchor the final framing or some models cut back to a reference as the last beat",
+]
+steps = [
+  { kind = "deterministic", does = "emit the ordered refs plus a role-stated prompt scaffold: each image's handle + role, actions bound to identities, explicit final-framing anchor" },
+]
+[recipe.ordered_refs.emission.runway_api]
+kind = "uri_object_list"
+shape = "references as uri_objects; role-tagged image_1/image_2/image_3 language in promptText (gen4-references scope — per-model caps in providers.toml win)"
+max_refs = 3
+[recipe.ordered_refs.emission.runway_app]
+kind = "ranked_file_bundle"
+shape = "export bundle's first role-named files drag onto the Gen-4 References canvas; cheatsheet.txt carries the @-tag scaffold"
+max_refs = 3
+[recipe.ordered_refs.emission.kling_web]
+kind = "ordinal_slots"
+shape = "slot position becomes the @Image1/@Element1 ordinal in Elements"
+max_refs = 4
+[recipe.ordered_refs.emission.midjourney]
+kind = "url_weight_string"
+shape = "--sref url::weight string, weights decaying by selection rank; --oref for identity"
+[recipe.ordered_refs.emission.krea]
+kind = "url_weight_string"
+shape = "image_style_references as {url, strength} pairs, strengths decaying by rank and summing ~1.0"
+[recipe.ordered_refs.emission.comfyui_local]
+kind = "http_multipart"
+shape = "rank-prefixed files POSTed into input/setwall/<board-slug>/ for IPAdapter batch-embed"
+[recipe.ordered_refs.emission.export_bundle]
+kind = "ranked_file_bundle"
+shape = "NN_role files + contact sheet + cheatsheet.txt — the universal manual tier"
+
+[recipe.timeline_handoff]
+title = "Timeline hand-off — the edit lands in the NLE"
+intent = ["open this edit in Resolve", "bring the transitions into Premiere", "export a timeline"]
+# export_edit writes the .otio/.edl sidecars (timeline.py, 2026-09-02); the
+# in-app scripts/panels that would place clips directly are not built, and
+# neither import has been exercised by hand yet — hence close, not shipped.
+status = "close"
+popularity = "known"
+confidence = "med"
+provenance = "owner"
+source = "docs/EDITOR_DOOR.md; Resolve scripting README v21; AdobeDocs uxp-premiere-pro"
+inputs = ["edit"]
+guards = [
+  "non-drop-frame timecode only; 29.97/59.94 material drifts 0.1% per hour",
+  "media relinks by path: keep the sidecars beside the source and the rendered clips",
+]
+steps = [
+  { kind = "deterministic", does = "emit one video track of source runs and inserted clips plus a marker per transition or treatment, as OTIO and CMX3600 EDL beside the MP4" },
+]
+[recipe.timeline_handoff.emission.davinci_resolve]
+kind = "timeline_otio"
+shape = ".otio (native import since 18.5) with .edl fallback; markers arrive as timeline markers"
+[recipe.timeline_handoff.emission.premiere_pro]
+kind = "timeline_otio"
+shape = ".otio import in 26.x, .edl everywhere; markers arrive on the sequence"
+
+[recipe.locked_block]
+title = "Locked description block — verbatim identity text"
+intent = ["write my character block", "lock the description"]
+gap = "character-recasting"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R4; corpus 04 §1.5 (drift order: hair first, then garments largest-to-smallest with colour adjacent)"
+inputs = ["character_assets"]
+produces_block = "character"
+guards = [
+  "copy verbatim, never paraphrase — paraphrase is drift",
+  "extended facial detail only on close-ups; it collapses wide framing",
+]
+steps = [
+  { kind = "judge", does = "derive a 15-25 word locked phrase ordered by drift rate: hair, garments largest-to-smallest with colour adjacent, body type, marks, one fixed capture-medium tag" },
+  { kind = "deterministic", does = "store verbatim + versioned in locked_blocks; inject byte-identical into every prompt" },
+]
+
+[recipe.last_frame_chain]
+title = "Last-frame chaining — exceed clip length"
+intent = ["continue this shot", "extend this video"]
+gap = "character-recasting"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R5; corpus 04 §4.1; prefer over native extend (drift documented past ~10s)"
+inputs = ["kept_generation"]
+steps = [
+  { kind = "deterministic", does = "trim final ~0.5s (deformation accumulates); extract last clean frame; re-attach character sheet + style ref — the frame alone will not carry identity" },
+  { kind = "judge", does = "restate prior context in the bridging prompt" },
+  { kind = "generate", does = "route as i2v; re-upscale periodically across hops (compression accumulates)" },
+]
+
+[recipe.keyframe_pair]
+title = "Start/end keyframe pair — controlled transitions"
+intent = ["transform between these", "get from this frame to that frame"]
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R6; corpus 04 §4.2"
+inputs = ["two_stills"]
+guards = [
+  "mismatched backgrounds are a named cause of morph artefacts",
+  "bridge prompt SHORT: transition only, at most one camera instruction",
+]
+steps = [
+  { kind = "generate", does = "generate both stills with the SAME character ref, style ref, lighting language" },
+  { kind = "judge", does = "verify pair-consistency: matched backgrounds, light direction, camera angle" },
+  { kind = "deterministic", does = "emit pair + short bridge prompt; duration from the profile's legal set, 4-8s band" },
+]
+
+[recipe.saturation_guard]
+title = "Saturation guard — grade continuity tail"
+intent = ["stop the colour drift", "hold the grade"]
+status = "missing"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R7; corpus 04 §3.2 (progressive saturation creep; skin shifts before features)"
+inputs = ["selection"]
+guards = [
+  "prefer describing the environment's light over naming a saturation level — 'muted colours' alone yields flat grey",
+]
+steps = [
+  { kind = "deterministic", does = "inject a colour-preservation tail into every video prompt; optionally grade keyframes BEFORE i2v so the grade is baked in" },
+]
+
+[recipe.style_slot]
+title = "Style slot — one pinned style reference everywhere"
+intent = ["hold this look", "same style every shot"]
+gap = "no-tool-holds-taste"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R8; corpus 04 §3.1"
+inputs = ["selection"]
+produces_block = "style"
+guards = [
+  "style refs leak CONTENT — props appear on characters; lower the weight (guidance 15-50/100)",
+]
+steps = [
+  { kind = "deterministic", does = "reserve a style slot in the ordered output: one style reference on every generation; one fixed capture-medium tag stored on the project, injected into every prompt" },
+]
+
+[recipe.location_plate]
+title = "Location plate — environment as a reusable asset"
+intent = ["lock this location", "same room every shot"]
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R9; corpus 04 §3.4"
+inputs = ["board_or_brief"]
+produces_block = "location"
+guards = [
+  "no legible signage — text renders wrong everywhere; request blank faces, composite type in the edit",
+  "few architectural details survive cuts; simplify deliberately",
+]
+steps = [
+  { kind = "generate", does = "generate the plate once, 2K+, before any character work" },
+  { kind = "deterministic", does = "store as named asset; subsequent shots insert characters into the plate instead of re-describing" },
+]
+
+[recipe.production_bible]
+title = "Production bible — blocks generated once, pasted verbatim"
+intent = ["plan this film", "set up my project blocks"]
+gap = "treatment-grind"
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R10; corpus 04 §5 (assembly order + version-bump rule)"
+inputs = ["board", "brief"]
+steps = [
+  { kind = "judge", does = "generate character/wardrobe/location/palette-light/style blocks from the board + brief" },
+  { kind = "deterministic", does = "store versioned in locked_blocks; assemble every shot prompt in the fixed order; a block change bumps the version and regenerates affected shots" },
+]
+
+[recipe.wardrobe_restate]
+title = "Wardrobe restate — clothing survives nothing"
+intent = ["keep the outfit"]
+status = "missing"
+popularity = "widespread"
+confidence = "high"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R11; corpus 04 §3.3 (most-reported drift after hair; trained models do not carry wardrobe)"
+inputs = ["character_block"]
+produces_block = "wardrobe"
+steps = [
+  { kind = "deterministic", does = "inject the full garment list every prompt, largest-to-smallest, colour adjacent; per-profile negation only where negatives are honoured (some models invert them)" },
+]
+
+[recipe.qc_gate]
+title = "QC gate — per-clip continuity check"
+intent = ["check this clip", "why does it drift"]
+status = "close"
+popularity = "known"
+confidence = "med"
+provenance = "distilled-corpus"
+source = "RECIPES_CORPUS.md R12; corpus 04 §6 (ranked failure list; keep-rate honesty: ~1-in-10 to ~1-in-3, never 1)"
+inputs = ["generation"]
+steps = [
+  { kind = "judge", does = "vision-judge output frames against the ranked failure list (hands, deformation, small-face melt, saturation creep vs reference, unwanted mouth motion, reversed camera, identity drift past ~10s, wardrobe drift vs locked block); verdicts advisory, never silent rejection" },
+]
+
+[recipe.resolve_frame_first]
+title = "Resolve the frame first — image is the control surface"
+intent = ["make this shot", "board to video"]
+status = "shipped"
+popularity = "widespread"
+confidence = "high"
+provenance = "exa-youtube"
+source = "shortcut survey 2026-08-30 (widespread across all i2v tutorials); corpus law #1"
+inputs = ["board", "brief"]
+steps = [
+  { kind = "generate", does = "spend board refs at the STILL stage: compose the approved frame carrying the board's look" },
+  { kind = "generate", does = "animate the approved still as i2v — the shot prompt is a motion brief, not a scene description" },
+]
+
+[recipe.moderation_reroute]
+title = "Fallback when a provider declines — the profile's fallback chain"
+intent = ["it got refused", "try another model"]
+gap = "opaque-moderation"
+status = "shipped"
+popularity = "widespread"
+confidence = "high"
+provenance = "community-thread"
+source = "gap sweep 2026-08-30 + shortcut survey; shipped as per-profile fallback chains in providers.toml"
+inputs = ["refused_job"]
+steps = [
+  { kind = "deterministic", does = "when a provider declines on content policy, try the next profile in the fallback chain with a reference set re-fitted to its capacity; other failures never move to a fallback" },
+]
+
+[recipe.sheet_as_single_ref]
+title = "Contact sheet as ONE reference — pass a turnaround through a single-image input"
+intent = ["use the whole board on a one-image model"]
+status = "close"
+popularity = "widespread"
+confidence = "high"
+provenance = "exa-youtube"
+source = "shortcut survey 2026-08-30 (character-sheet grid recipes; Image Stitch for single-image-input models)"
+inputs = ["character_assets"]
+guards = [
+  "hands degrade in collage-derived results; lighting between cells can clash",
+]
+steps = [
+  { kind = "deterministic", does = "render the subject's crops as one deterministic grid image via the contact-sheet renderer; serve over HTTP; feed as the single reference" },
+]

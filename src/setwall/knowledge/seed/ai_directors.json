@@ -1,0 +1,164 @@
+[
+  {
+    "name": "Darren Aronofsky",
+    "known_for": "Oscar-nominated feature director; founded Primordial Soup to produce short films with Google DeepMind's Veo (Ancestra, Good Night Lammy), framing AI as additive to human-authored filmmaking rather than a replacement.",
+    "channels_or_links": ["https://www.youtube.com/@Google"],
+    "video_ids": ["WLDARkKs-T4", "HYjHu0EYDwQ"]
+  },
+  {
+    "name": "Eliza McNitt",
+    "known_for": "Writer/director of 'Ancestra' (Primordial Soup x Google DeepMind), a personal film drawn from her own birth, which was premature, made using Veo for previsualized camera moves and a generated-newborn compositing technique.",
+    "channels_or_links": [],
+    "video_ids": ["WLDARkKs-T4"]
+  },
+  {
+    "name": "Momo Wang",
+    "known_for": "Film director/animator who made the GenAI short 'WINK' with Adobe Firefly Boards as part of an Adobe/Sundance commission.",
+    "channels_or_links": ["https://www.youtube.com/@AdobeFirefly"],
+    "video_ids": ["QYB9jOkBefU"]
+  },
+  {
+    "name": "Taryn O'Neill",
+    "known_for": "Writer/director of the GenAI short 'MythOS,' built around an AI art-director-led style-guide workflow (Adobe Firefly Boards) and live-action actors composited into generated worlds.",
+    "channels_or_links": ["https://www.youtube.com/@AdobeFirefly"],
+    "video_ids": ["QYB9jOkBefU"]
+  },
+  {
+    "name": "Shakun Batra",
+    "known_for": "Bollywood feature/ad director (Kapoor & Sons, Gehraiyaan) running an in-house AI division at Jouska Films and a Veo 3/Gemini/Flow series made with Google.",
+    "channels_or_links": [],
+    "video_ids": ["lqTlaAMixKE"]
+  },
+  {
+    "name": "Gianfranco 'Kobayashi' Gayone",
+    "known_for": "Former VFX artist, founder of AI-native ad production company Bait Society, made an early fully-AI TV commercial for Omoda in December 2024.",
+    "channels_or_links": ["https://www.baitsociety.ai"],
+    "video_ids": ["lqTlaAMixKE"]
+  },
+  {
+    "name": "Dave Clark",
+    "known_for": "Commercial/film director (HP, Intel, Google) using Stable Diffusion, Runway Motion Brush and Runway AI Film Festival entries to build found-footage/VHS-style AI narrative pieces from his own scripts.",
+    "channels_or_links": [],
+    "video_ids": ["DCSGZIHXWeQ"]
+  },
+  {
+    "name": "Jamie Umpherson",
+    "known_for": "Chief Creative Officer at Runway; oversees the Runway AI Film Festival and speaks on generative video/world models raising creative consistency and control.",
+    "channels_or_links": [],
+    "video_ids": ["WGhjPZHS980"]
+  },
+  {
+    "name": "Caleb Ward",
+    "known_for": "Co-founder of Curious Refuge, 'the world's home for AI storytellers'; runs Office Hours Q&As and workshops (including for the Directors Guild of Canada) on AI filmmaking craft and tool licensing/consistency questions.",
+    "channels_or_links": ["https://www.youtube.com/@CuriousRefuge", "https://curiousrefuge.com"],
+    "video_ids": ["gyxMCquGdq4", "7-OQUF61mhY", "hBS8OTr4h5E"]
+  },
+  {
+    "name": "Shelby Ward",
+    "known_for": "Co-founder of Curious Refuge alongside Caleb Ward.",
+    "channels_or_links": ["https://curiousrefuge.com"],
+    "video_ids": ["gyxMCquGdq4"]
+  },
+  {
+    "name": "Robert Goddet",
+    "known_for": "Toronto-based former nonprofit worker/photographer, Grand Prize winner at the 2026 Runway AI Film Festival for the character-driven short 'A Face Only a Mother Could Love,' made in SeaDance 2.0 with a still-frame-pulled environment/object-reference workflow.",
+    "channels_or_links": [],
+    "video_ids": ["LaIZC7k4GPc"]
+  },
+  {
+    "name": "Marina Viatkina",
+    "known_for": "Novelist who created a 'book to trailer' AI movie trailer for her own mystery novel as a Project Odyssey 2 finalist and Jury Favourite ('Brute Scandal in Art Brut'), using LTX Studio, Midjourney, OpenArt AI, Kling AI and ElevenLabs.",
+    "channels_or_links": [],
+    "video_ids": ["RC6R4Tqb5AA"]
+  },
+  {
+    "name": "Dimitri Konovalov",
+    "known_for": "Co-creator (professional AI dubbing background) of the Project Odyssey 2 entry 'Brute Scandal in Art Brut' alongside his wife Marina Viatkina.",
+    "channels_or_links": [],
+    "video_ids": ["RC6R4Tqb5AA"]
+  },
+  {
+    "name": "Justin Hackney",
+    "known_for": "Director at Wonder Studio; directed 'Something in the Heavens (Re-Imagined)', an AI music video for Lewis Capaldi, with Google Flow/Veo, using JSON-structured prompting and reference-image workflows for character and style consistency.",
+    "channels_or_links": ["https://www.youtube.com/@WonderStudios"],
+    "video_ids": ["xjXhJcWZkDE"]
+  },
+  {
+    "name": "Roger Avary",
+    "known_for": "Academy Award-winning writer/director (Pulp Fiction, Silent Hill, Beowulf); co-founded AI production company General Cinema Dynamics with Gala Avary to rapidly produce unmade scripts for theatrical release.",
+    "channels_or_links": [],
+    "video_ids": ["BxNvQ1VamhU"]
+  },
+  {
+    "name": "Gala Avary",
+    "known_for": "Co-founder of General Cinema Dynamics with Roger Avary, an AI-native theatrical production company aiming for 52 films a year at $5 ticket prices.",
+    "channels_or_links": [],
+    "video_ids": ["BxNvQ1VamhU"]
+  },
+  {
+    "name": "Hal K. Mandir",
+    "known_for": "Director of the fully-AI short 'A Quiet Year,' made entirely in Google Veo 3 under a two-week single-tool contest constraint.",
+    "channels_or_links": [],
+    "video_ids": ["GQQhERpr3EE"]
+  },
+  {
+    "name": "Genna Alano",
+    "known_for": "Writer and voice actress (both lead roles) on the AI short 'A Quiet Year,' co-created with Hal K. Mandir.",
+    "channels_or_links": [],
+    "video_ids": ["GQQhERpr3EE"]
+  },
+  {
+    "name": "Kavan the Kid (Kavan Cardoza)",
+    "known_for": "Co-founder of Phantom X; creator of the serialized dark-fantasy AI series 'The Chronicles of Bone' and the SAG-AFTRA-cleared hybrid short 'Echo Hunter'; builds physical masks/costumes as real-world AI references and stresses that AI 'replaces the physical shoot,' not story/editing/performance.",
+    "channels_or_links": ["https://www.youtube.com/@kavanthekid", "https://www.phantomx.ai"],
+    "video_ids": ["ty3qh2GKV08"]
+  },
+  {
+    "name": "Kevin Baillie",
+    "known_for": "VFX supervisor and second-unit director for Robert Zemeckis; led real-time AI de-aging/up-aging on the film 'Here' and later headed generative filmmaking/VFX initiatives at Netflix's Eyeline Studios.",
+    "channels_or_links": [],
+    "video_ids": ["ty3qh2GKV08"]
+  },
+  {
+    "name": "Christina Lee Storm",
+    "known_for": "Head of Studio (Narrative) at Secret Level; former Netflix virtual production lead; oversees AI-native originals like 'Ashwick' and hybrid feature 'Terrarium.'",
+    "channels_or_links": [],
+    "video_ids": ["ty3qh2GKV08"]
+  },
+  {
+    "name": "Jason Zada",
+    "known_for": "Self-taught director (Elf Yourself, Take This Lollipop) and founder/Chief Creative Officer of AI-native studio Secret Level; directed a viral Coca-Cola AI ad and text-to-video music videos/shorts using Veo, prompt-vocabulary breakthroughs, and team-scale prompt libraries.",
+    "channels_or_links": [],
+    "video_ids": ["m7ZiIVHHkD4", "ty3qh2GKV08"]
+  },
+  {
+    "name": "PJ Accetturo (PJ Ace)",
+    "known_for": "Founder/CEO of AI ad studio Genre.ai; directed the viral Kalshi NBA Finals ad (~$2,000 in Veo 3 credits) and campaigns for Popeyes, Qatar Airways and Oracle; publishes his shot-list/prompt/storyboard workflow and argues traditional directing taste, not tool fluency, is the scarce skill.",
+    "channels_or_links": ["https://pjace.beehiiv.com", "https://genre.ai"],
+    "video_ids": []
+  },
+  {
+    "name": "Hashem Al-Ghaili",
+    "known_for": "Molecular biologist turned science communicator and AI filmmaker (Simulation, The Last Stand, The Colorless Man, Alien Planet); builds AI-assisted short films largely solo using ChatGPT/Midjourney/Kling/ElevenLabs/Suno pipelines at a fraction of traditional budgets.",
+    "channels_or_links": ["https://www.youtube.com/@hashemalghailiofficialchannel"],
+    "video_ids": []
+  },
+  {
+    "name": "The Dor Brothers (Yonatan Dor)",
+    "known_for": "Israeli creator behind viral, dystopian/satirical AI deepfake-style short videos of public figures, pushing the edge of AI video's acceptable use while arguing AI-generated performance still can't fully replace human actors.",
+    "channels_or_links": [],
+    "video_ids": []
+  },
+  {
+    "name": "László Gaál",
+    "known_for": "Independent AI filmmaker/colorist blending 20+ years of color-grading expertise with generative AI production to give AI footage a non-'digital plastic' cinematic finish; known for automotive-brand AI work.",
+    "channels_or_links": ["https://little-needs-222649.framer.app"],
+    "video_ids": []
+  },
+  {
+    "name": "Yannis Ashay",
+    "known_for": "YouTube creator who built a 40-movement cinematic camera-language prompt library for AI video tools, organizing camera moves by category and emotional intent.",
+    "channels_or_links": [],
+    "video_ids": ["X_odebazHrk"]
+  }
+]
