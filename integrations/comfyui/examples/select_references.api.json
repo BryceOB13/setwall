@@ -1,0 +1,27 @@
+{
+  "1": {
+    "class_type": "SetwallSelectReferences",
+    "_meta": {"title": "Setwall: Select References"},
+    "inputs": {
+      "board_url": "https://www.pinterest.com/you/your-board/",
+      "scene": "a rain-slick neon alley at night, one figure walking away from camera",
+      "k": 0,
+      "target_model": "fal/seedance_2_5_ref2v",
+      "order": "relevance",
+      "diversity": 0.7,
+      "resize": "fit",
+      "max_edge": 1024,
+      "curate": false
+    }
+  },
+  "2": {
+    "class_type": "PreviewImage",
+    "_meta": {"title": "the ordered references (rank 1 first)"},
+    "inputs": {"images": ["1", 0]}
+  },
+  "3": {
+    "class_type": "ShowText|pysssss",
+    "_meta": {"title": "@ImageN cheatsheet (needs pythongosssss custom-scripts)"},
+    "inputs": {"text": ["1", 1]}
+  }
+}

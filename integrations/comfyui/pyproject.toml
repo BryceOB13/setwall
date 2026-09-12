@@ -1,0 +1,15 @@
+[project]
+name = "comfyui-setwall"
+version = "0.1.0"
+description = "Setwall for ComfyUI: rank and order your own board's references for a scene into an IMAGE batch, render on your key, keep the result back on the board."
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31"]
+
+[project.urls]
+Homepage = "https://github.com/BryceOB13/setwall"
+
+[tool.comfy]
+PublisherId = "setwall"
+DisplayName = "Setwall"
+Icon = ""
