@@ -1,0 +1,18 @@
+Setwall
+Copyright (c) 2025-2026 the Setwall authors
+
+Setwall is not affiliated with, endorsed by, or sponsored by Pinterest,
+Are.na, Runway, fal, Higgsfield, Cohere, ElevenLabs, Adobe, Blackmagic
+Design, Comfy Org, the Metropolitan Museum of Art or the Smithsonian
+Institution. Product and company names appear only to identify the
+services this software can read from or send to. Their marks belong to
+their owners.
+
+Board import reads public boards without an account, the way a browser
+would, and stores nothing from private boards. The operator who runs an
+import is responsible for it, and for having the right to use the images
+they import. See docs/SOURCES_2026-09.md.
+
+By default generation runs on the user's own provider keys under that
+provider's terms. An operator can enable a bounded managed allowance
+(SETWALL_MANAGED_RENDERS); it is off unless configured.
